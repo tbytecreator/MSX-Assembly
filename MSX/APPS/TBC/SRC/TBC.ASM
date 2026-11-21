@@ -1,5 +1,5 @@
 ; ===========================================================================
-; TBC - Tbyte Commander para MSX 1 (MSX-DOS 1)
+; TBC - Tbyte Commander para MSX 1 e posteriores (MSX-DOS 1)
 ; Clone de gerenciador de arquivos em dois paineis (estilo Norton Commander)
 ;
 ; Compilar:  pasmo -I SRC SRC/TBC.ASM .dist/TBC.COM
@@ -28,11 +28,30 @@ mem_ok:
         ld (hl),0
         ldir
 
-        ; modo texto 40 colunas, branco sobre azul escuro
+        ; Detecta a versao na ROM principal, que nao esta mapeada no DOS.
+        ld a,(EXPTBL)
+        ld hl,MSXVER
+        call RDSLT
+        ei
+        or a
+        ld a,40
+        jr z,video_width
+        ld a,80
+video_width:
+        ld (SCRWIDTH),a
+        ld (LINL40),a
+        srl a
+        ld (PANWIDTH),a
+        ld hl,920
+        cp 20
+        jr z,video_pagesize
+        ld hl,1840
+video_pagesize:
+        ld (VWPAGESZ),hl
+
+        ; modo texto, branco sobre azul escuro
         ld a,(CNSDFG)
         ld (CNSDSAVE),a
-        ld a,40
-        ld (LINL40),a
         ld a,15
         ld (FORCLR),a
         ld a,4
@@ -40,6 +59,15 @@ mem_ok:
         ld (BDRCLR),a
         ld ix,INITXT
         call bios
+        ; Em 80 colunas a BIOS seleciona outra tabela de padroes no VDP.
+        ld a,(RG4SAV)
+        and 7
+        ld h,a
+        ld l,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld (FONTBASE),hl
         xor a
         ld (CNSDFG),a
         call load_font
@@ -71,7 +99,7 @@ fk_l:   ld (hl),a
         inc a
         ld (PAN0+P_DRV),a
         ld (PAN1+P_DRV),a
-        ld a,20
+        ld a,(PANWIDTH)
         ld (PAN1+P_X),a
         ld hl,ENT0
         ld (PAN0+P_ENT),hl

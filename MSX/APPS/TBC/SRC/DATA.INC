@@ -3,6 +3,7 @@
 ; ===========================================================================
 
 s_nomem:    defb "Not enough memory.",13,10,"$"
+s_header:   defb "[TByteCreator Commander]",0
 s_files:    defb " files ",0
 s_yn:       defb " (Y/N)",0
 s_press:    defb "Press any key",0

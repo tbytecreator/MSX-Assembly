@@ -42,17 +42,34 @@ ai1:    ld (INV),a
 
 ; --- Desenho completo ------------------------------------------------------
 draw_all:
+        call draw_header
         ld ix,PAN0
         call draw_panel
         ld ix,PAN1
         call draw_panel
         jp draw_keybar
 
+draw_header:
+        xor a
+        ld (INV),a
+        ld d,a
+        ld e,a
+        call gotoxy
+        ld a,(SCRWIDTH)
+        ld b,a
+        ld a,CH_H
+        call vfill
+        ld d,0
+        ld e,2
+        call gotoxy
+        ld hl,s_header
+        jp vputs
+
 ; IX = painel
 draw_panel:
         xor a
         ld (INV),a
-        ld d,0
+        ld d,1
         ld a,CH_TL
         ld c,CH_TR
         call draw_hline
@@ -75,15 +92,17 @@ draw_hline:
         call gotoxy
         pop af
         call vputc
+        ld a,(PANWIDTH)
+        sub 2
+        ld b,a
         ld a,CH_H
-        ld b,PAN_W-2
         call vfill
         ld a,c
         jp vputc
 
 ; Titulo (unidade) na borda superior; invertido se o painel esta ativo
 draw_title:
-        ld d,0
+        ld d,1
         ld a,(ix+P_X)
         add a,8
         ld e,a
@@ -102,7 +121,7 @@ draw_title:
         ld (INV),a
         ret
 
-; Redesenha as 19 linhas de arquivos
+; Redesenha as linhas de arquivos
 draw_rows:
         ld b,0
 dp_l:   push bc
@@ -115,9 +134,10 @@ dp_l:   push bc
         jr c,dp_l
         ret
 
-; A = indice da linha (0..18)
+; A = indice da linha (0..17)
 draw_row:
         ld (CURROW),a
+        inc a
         inc a
         ld d,a
         ld e,(ix+P_X)
@@ -140,15 +160,17 @@ dr_norm:
         call print_entry
         jr dr_end
 dr_blank:
+        ld a,(PANWIDTH)
+        sub 2
+        ld b,a
         ld a,' '
-        ld b,PAN_W-2
         call vfill
 dr_end: xor a
         ld (INV),a
         ld a,CH_V
         jp vputc
 
-; HL = entrada -> imprime 18 colunas: NOME.EXT TTTTK
+; HL = entrada -> imprime nome e tamanho, preenchendo a largura do painel
 print_entry:
         ld b,8
 pe1:    ld a,(hl)
@@ -168,6 +190,13 @@ pe3:    ld a,(hl)
         djnz pe3
         ld a,' '
         call vputc
+        ld a,(PANWIDTH)
+        cp 20
+        jr z,pe_size
+        ld a,' '
+        ld b,20
+        call vfill
+pe_size:
         ; tamanho em KB = (tam + 1023) >> 10
         ld e,(hl)
         inc hl
@@ -213,8 +242,10 @@ draw_info:
         call gotoxy
         ld a,CH_V
         call vputc
+        ld a,(PANWIDTH)
+        sub 2
+        ld b,a
         ld a,' '
-        ld b,PAN_W-2
         call vfill
         ld a,CH_V
         call vputc
@@ -274,8 +305,9 @@ draw_keybar:
         ld d,23
         ld e,0
         call gotoxy
+        ld a,(SCRWIDTH)
+        ld b,a
         ld a,' '
-        ld b,40
         call vfill
         ld d,23
         ld e,0
@@ -303,8 +335,9 @@ msg_line:
         ld d,23
         ld e,0
         call gotoxy
+        ld a,(SCRWIDTH)
+        ld b,a
         ld a,' '
-        ld b,40
         call vfill
         ld d,23
         ld e,0
@@ -317,7 +350,9 @@ modal_box:
         xor a
         ld (INV),a
         ld d,9
-        ld e,2
+        ld a,(PANWIDTH)
+        sub 18
+        ld e,a
         call gotoxy
         ld a,CH_TL
         call vputc
@@ -328,7 +363,9 @@ modal_box:
         call vputc
         ld d,10
 modal_rows:
-        ld e,2
+        ld a,(PANWIDTH)
+        sub 18
+        ld e,a
         call gotoxy
         ld a,CH_V
         call vputc
@@ -341,7 +378,9 @@ modal_rows:
         ld a,d
         cp 13
         jr nz,modal_rows
-        ld e,2
+        ld a,(PANWIDTH)
+        sub 18
+        ld e,a
         call gotoxy
         ld a,CH_BL
         call vputc
@@ -351,7 +390,9 @@ modal_rows:
         ld a,CH_BR
         call vputc
         ld d,10
-        ld e,4
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
         call gotoxy
         pop hl
         ret
@@ -361,7 +402,9 @@ show_msg:
         call modal_box
         call vputs
         ld d,12
-        ld e,4
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
         call gotoxy
         ld hl,s_press
         call vputs
@@ -373,7 +416,9 @@ ask_yn:
         call modal_box
         call vputs
         ld d,12
-        ld e,4
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
         call gotoxy
         ld hl,s_yn
         call vputs
@@ -408,7 +453,9 @@ il_draw:
         ld a,'_'
         call vputc
         ld d,12
-        ld e,4
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
         call gotoxy
         ld hl,s_edit
         call vputs

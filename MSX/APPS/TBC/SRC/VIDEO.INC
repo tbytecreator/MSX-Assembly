@@ -1,5 +1,5 @@
 ; ===========================================================================
-; VIDEO.INC - Acesso direto ao VDP (SCREEN 0, 40x24)
+; VIDEO.INC - Acesso direto ao VDP (SCREEN 0, 40 ou 80 colunas)
 ; ===========================================================================
 
 ; HL = endereco da VRAM -> prepara escrita
@@ -40,7 +40,14 @@ gotoxy:
         add hl,hl
         add hl,hl               ; 32*linha
         add hl,bc               ; 40*linha
+        ld a,(SCRWIDTH)
+        cp 40
+        jr z,xy_width
+        add hl,hl               ; 80*linha
+xy_width:
         ld d,0
+        add hl,de
+        ld de,(TXTNAM)
         add hl,de
         call vdp_setw
         pop de
@@ -73,13 +80,17 @@ vfill:
         djnz vfill
         ret
 
-; Limpa a tela inteira (960 posicoes) com espacos, video normal
+; Limpa 24 linhas com espacos, video normal
 cls:
         xor a
         ld (INV),a
-        ld hl,0
+        ld hl,(TXTNAM)
         call vdp_setw
         ld bc,960
+        ld a,(SCRWIDTH)
+        cp 40
+        jr z,cls1
+        ld bc,1920
 cls1:   ld a,' '
         out (VDP_DATA),a
         dec bc
@@ -91,7 +102,9 @@ cls1:   ld a,' '
 ; Carrega os padroes de moldura (codigos 1..8) e gera a fonte invertida:
 ; o caractere (c OR 80h) e o negativo do caractere c, para c = 32..127.
 load_font:
-        ld hl,PATBASE+8
+        ld hl,(FONTBASE)
+        ld de,8
+        add hl,de
         call vdp_setw
         ld hl,box_pat
         ld b,64
@@ -106,7 +119,7 @@ lf2:    ld l,c
         add hl,hl
         add hl,hl
         add hl,hl
-        ld de,PATBASE
+        ld de,(FONTBASE)
         add hl,de
         call vdp_setr
         ld hl,TMP8
@@ -124,7 +137,7 @@ lf3:    in a,(VDP_DATA)
         add hl,hl
         add hl,hl
         add hl,hl
-        ld de,PATBASE
+        ld de,(FONTBASE)
         add hl,de
         call vdp_setw
         ld hl,TMP8

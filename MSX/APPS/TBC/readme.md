@@ -1,14 +1,16 @@
 # TBC - TByteCreator Commander: Manual de Uso
 
 TBC é um gerenciador de arquivos de dois painéis, inspirado no Norton
-Commander, para **MSX 1 com MSX-DOS 1**.
+Commander, para **MSX 1 ou superior com MSX-DOS 1**.
 
 ## Requisitos
 
 - MSX com MSX-DOS 1 (ou superior) e pelo menos uma unidade de disco.
 - Para usar as operações entre unidades (copiar), duas unidades de disco ou
   duas unidades lógicas.
-- Tela de 40 colunas (o TBC ativa o modo texto de 40 colunas sozinho).
+- O TBC seleciona automaticamente 80 colunas em MSX 2 e superiores, ou
+  40 colunas em MSX 1. A detecção usa a versão informada pela BIOS; expansões
+  de vídeo de 80 colunas para MSX 1 não são detectadas.
 
 ## Instalação e execução
 
@@ -23,23 +25,26 @@ A>TBC
 Para iniciar o TBC automaticamente, coloque a linha `TBC` no
 `AUTOEXEC.BAT` do disco.
 
-No emulador openMSX (Linux, Flatpak), use `./make.sh` ou `make run`:
-a pasta `DOS/A` vira a unidade A: e `DOS/B` a unidade B:.
+No emulador openMSX (Linux, Flatpak), use `./make.sh` ou `make run` para
+MSX 1, ou `./make80.sh` para MSX turbo R (80 colunas). A pasta `DOS/A`
+vira a unidade A: e `DOS/B` a unidade B:.
 
 ## A tela
 
 ```ascii
-┌──────── A: ─────────┐┌──────── B: ─────────┐
-│AUTOEXEC.BAT      1K ││TESTE1  .TXT      1K │
-│COMMAND .COM      7K ││                     │
-│...                  ││                     │
-├─────────────────────┤├─────────────────────┤
-│4 files 698K         ││1 files 712K         │
-└─────────────────────┘└─────────────────────┘
+──[TByteCreator Commander]──────────────
+┌─────── A: ───────┐┌─────── B: ───────┐
+│AUTOEXEC.BAT    1K││TESTE1  .TXT    1K│
+│COMMAND .COM    7K││                  │
+│...               ││                  │
+├──────────────────┤├──────────────────┤
+│4 files 698K      ││1 files 712K      │
+└──────────────────┘└──────────────────┘
 1Drv 2View 3Copy 4Ren 5Del S5Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
+- Em 80 colunas, cada painel ocupa 40 colunas; em 40, ocupa 20.
 - O título do painel ativo aparece em vídeo inverso e a linha do cursor
   também é destacada.
 - Cada linha mostra o nome, a extensão e o tamanho em KB (arredondado para
@@ -78,6 +83,7 @@ voltando à primeira depois da última, e relê o diretório.
 ### 2 - Visualizar
 
 Mostra o conteúdo do arquivo como texto bruto.
+Cada página ocupa 23 linhas, com 40 ou 80 caracteres por linha conforme o modo.
 
 - **SPACE**: próxima página.
 - **BACKSPACE**: página anterior.

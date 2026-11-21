@@ -264,7 +264,7 @@ set_rnd:
         ld (FCB2+FCB_RND+2),hl
         ret
 
-; --- 2: visualizar (texto bruto, 920 bytes por pagina) ---------------------
+; --- 2: visualizar (texto bruto, 23 linhas por pagina) ---------------------
 op_view:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
@@ -295,7 +295,7 @@ vw_page:
         ld hl,(VWPOS+2)
         ld (FCB1+FCB_RND+2),hl
         ld de,FCB1
-        ld hl,VWSZ
+        ld hl,(VWPAGESZ)
         ld c,F_RDBLK
         call bdos
         ld (VWN),hl
@@ -306,7 +306,7 @@ vw_page:
         call gotoxy
         ld bc,(VWN)
         ld hl,COPYBUF
-        ld de,VWSZ
+        ld de,(VWPAGESZ)
 vw_pr:  ld a,d
         or e
         jr z,vw_pd
@@ -339,11 +339,11 @@ vw_key: call wait_key
         jr z,vw_exit
         cp '2'
         jr z,vw_exit
+        cp ' '
+        jr z,vw_next
         and 0DFh
         cp 'Q'
         jr z,vw_exit
-        cp ' '
-        jr z,vw_next
         cp K_DOWN
         jr z,vw_next
         cp K_BS
@@ -353,7 +353,7 @@ vw_key: call wait_key
         jr vw_key
 vw_next:
         ld hl,(VWN)
-        ld de,VWSZ
+        ld de,(VWPAGESZ)
         or a
         sbc hl,de
         jr nz,vw_key
@@ -371,7 +371,7 @@ vw_prev:
         or l
         jr nz,vp_sub
         ld hl,(VWPOS)
-        ld de,VWSZ
+        ld de,(VWPAGESZ)
         or a
         sbc hl,de
         jr nc,vp_set
@@ -379,7 +379,7 @@ vw_prev:
 vp_set: ld (VWPOS),hl
         jp vw_page
 vp_sub: ld hl,(VWPOS)
-        ld de,VWSZ
+        ld de,(VWPAGESZ)
         or a
         sbc hl,de
         ld (VWPOS),hl

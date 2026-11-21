@@ -1,7 +1,7 @@
 # TBC - Documentação de desenvolvimento
 
 TBC (Tbyte Commander) é um gerenciador de arquivos em dois painéis, inspirado no
-[Norton Commander](https://en.wikipedia.org/wiki/Norton_Commander), para **MSX 1**
+[Norton Commander](https://en.wikipedia.org/wiki/Norton_Commander), para **MSX 1 ou superior**
 rodando **MSX-DOS 1**. Escrito em Assembly Z80, compilado com
 [PASMO](https://pasmo.speccy.org/).
 
@@ -23,6 +23,8 @@ No Linux, execute na pasta do projeto:
 ```sh
 ./make.sh
 # ou: make run
+# MSX turbo R (80 colunas):
+./make80.sh
 ```
 
 `make.sh` é um script Bash para Linux, não um
@@ -33,9 +35,13 @@ A extensão Mitsubishi oferece dois drives físicos; a `DDX_3.0` usada no exempl
 HELLODSK emula apenas um drive.
 O arquivo `DOS/A/AUTOEXEC.BAT` executa `TBC` quando o MSX-DOS termina de iniciar.
 O script cria `DOS/B/` automaticamente se o diretório não existir.
+`make80.sh` usa o mesmo fluxo com a máquina `Panasonic_FS-A1ST` e a extensão
+Mitsubishi, necessários para executar com as duas pastas de disco. O drive
+interno é o `diska` do openMSX, mas os dois drives da extensão são A: e B:
+no DOS; por isso o script associa `DOS/A` a `diskb` e `DOS/B` a `diskc`.
 
 São necessários o PASMO, o Flatpak do openMSX, os arquivos de ROM para essa
-máquina e extensão e uma cópia de MSX-DOS 1 em `DOS/A/MSXDOS.SYS` e
+máquina escolhida e extensão e uma cópia de MSX-DOS 1 em `DOS/A/MSXDOS.SYS` e
 `DOS/A/COMMAND.COM`. Esses dois arquivos não são distribuídos no repositório;
 copie-os de uma instalação de MSX-DOS que você possa utilizar. O Flatpak deve
 ter permissão de acesso à pasta do projeto. Confira com
@@ -58,6 +64,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar                                |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
+| `make80.sh`     | Mesmo fluxo no openMSX com MSX turbo R                              |
 | `DOS/A/`        | Disco da unidade A:, com arquivos do DOS e inicialização automática |
 | `DOS/B/`        | Disco da unidade B:                                                 |
 
@@ -65,27 +72,32 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 
 ### Alvo
 
-- MSX 1 (Z80, VDP TMS9918), 64 KB de RAM, MSX-DOS 1 (BDOS clássico estilo CP/M,
+- MSX 1 ou superior, 64 KB de RAM, MSX-DOS 1 (BDOS clássico estilo CP/M,
   FCB, **sem subdiretórios**).
-- Tela: SCREEN 0, 40x24. Inicializada via BIOS `INITXT` (chamada com `CALSLT`),
-  cores branco sobre azul escuro.
+- Tela: SCREEN 0, 40x24 em MSX 1 e 80x24 em MSX 2 ou superior. A versão é
+  lida da ROM principal via `RDSLT`; `LINL40` define a largura antes de
+  `INITXT` (chamada com `CALSLT`). Cores branco sobre azul escuro.
 
 ### Vídeo
 
-- Escrita direta na VRAM (portas `98h`/`99h`); nome da tabela em `0000h`,
-  padrões em `0800h`. O endereço é configurado com `DI`/`EI` para não
+- Escrita direta na VRAM (portas `98h`/`99h`); o endereço da tabela de nomes
+  vem de `TXTNAM` e o da tabela de padrões do registrador `RG4SAV` da BIOS
+  (normalmente `0800h` em 40 colunas e `1000h` em 80). O endereço é
+  configurado com `DI`/`EI` para não
   colidir com a interrupção da BIOS.
 - Moldura: padrões próprios nos códigos 1..8 (`CH_*`).
 - Seleção: a fonte é duplicada de forma negativa nos códigos `A0h..FFh`
   (`c OR 80h` = negativo de `c`). A variável `INV` (0 ou 80h) é somada a cada
   caractere em `vputc`, produzindo vídeo inverso sem atributos de cor.
 
-### Layout (40 colunas)
+### Layout (40 ou 80 colunas)
 
 ```ascii
-col  0..19  painel esquerdo      col 20..39  painel direito
-linha 0      borda superior + unidade (invertida se painel ativo)
-linhas 1-19  arquivos (NOME.EXT TTTTK, 18 colunas)
+col 0..19 ou 0..39    painel esquerdo
+col 20..39 ou 40..79  painel direito
+linha 0      nome do programa sobre uma linha horizontal
+linha 1      borda superior + unidade (invertida se painel ativo)
+linhas 2-19  arquivos (NOME.EXT e tamanho em KB)
 linha 20     separador
 linha 21     "N files LIVRE K"
 linha 22     borda inferior
@@ -114,6 +126,8 @@ reprograma F1–F5 para gerar `1`–`5` e Shift+F5 (F10) para gerar `%` (sair); 
 Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
+O visualizador usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
+80 colunas.
 
 ### Dados
 
@@ -147,9 +161,10 @@ O programa verifica no início se a TPA chega a `RAM_END` (A300h).
 
 ## Estado e limitações conhecidas
 
-- O boot e a abertura dos painéis foram observados no openMSX 21.0 com o
-  MSX-DOS 1.03. As operações de arquivos e o funcionamento em hardware real
-  ainda não foram validados.
+- No openMSX, os modos de 40 e 80 colunas, a paginação do visualizador, o
+  diálogo de confirmação e a saída foram exercitados com MSX-DOS 1. As
+  operações de arquivos e o funcionamento em hardware real ainda não foram
+  validados.
 - Tamanhos: o BDOS `11h/12h` (Search First/Next) devolve em `DMA` um byte
   extra seguido da entrada de diretório de 32 bytes: nome em `DMA+1..11` e
   tamanho de 32 bits em `DMA+29..32`. Antes o código lia `DMA+16` (o que

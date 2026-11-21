@@ -23,11 +23,15 @@ F_RDBLK     equ 27h
 
 ; --- BIOS / variaveis de sistema -------------------------------------------
 CALSLT      equ 001Ch       ; chamada inter-slot (existe na pagina 0 do DOS)
-INITXT      equ 006Ch       ; SCREEN 0 (modo texto 40 colunas)
+RDSLT       equ 000Ch
+MSXVER      equ 002Dh       ; versao na ROM principal: 0=MSX 1, 1+=MSX 2
+INITXT      equ 006Ch       ; SCREEN 0 (largura definida por LINL40)
 DSPFNK      equ 00CFh
 FNKSTR      equ 0F87Fh      ; textos das teclas de funcao (16 bytes cada)
 EXPTBL      equ 0FCC1h
 LINL40      equ 0F3AEh
+TXTNAM      equ 0F3B3h
+RG4SAV      equ 0F3E3h
 CNSDFG      equ 0F3DEh
 FORCLR      equ 0F3E9h
 BAKCLR      equ 0F3EAh
@@ -36,7 +40,6 @@ BDRCLR      equ 0F3EBh
 ; --- VDP -------------------------------------------------------------------
 VDP_DATA    equ 98h
 VDP_CMD     equ 99h
-PATBASE     equ 0800h       ; tabela de padroes do SCREEN 0
 
 ; --- Codigos de teclas (via BDOS 6) ----------------------------------------
 K_TAB       equ 09h
@@ -61,9 +64,8 @@ CH_LT       equ 6
 CH_RT       equ 7
 CH_V        equ 8
 
-; --- Layout da tela (40x24) ------------------------------------------------
-PAN_W       equ 20          ; largura de cada painel
-PAN_ROWS    equ 19          ; linhas de arquivos visiveis
+; --- Layout da tela (40 ou 80 colunas x 24) -------------------------------
+PAN_ROWS    equ 18          ; linhas de arquivos visiveis
 MAXENT      equ 128         ; maximo de entradas por painel
 ENT_SZ      equ 16          ; bytes por entrada: nome(11) tamanho(4) +1
 
@@ -107,6 +109,10 @@ INBUF       equ 8120h       ; 16 bytes
 TMPENT      equ 8130h       ; 16 bytes
 CPNAME      equ 8140h       ; 11 bytes
 NEWNAME     equ 8150h       ; 11 bytes
+SCRWIDTH    equ 8160h       ; 40 ou 80 colunas
+PANWIDTH    equ 8161h       ; largura de cada painel
+VWPAGESZ    equ 8162h       ; (word) 23 linhas do visualizador
+FONTBASE    equ 8164h       ; (word) tabela de padroes selecionada pelo VDP
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2048 bytes
 ENT1        equ 8A00h
 COPYBUF     equ 9200h       ; 4096 bytes
@@ -114,4 +120,3 @@ FNKSAVE     equ 0A200h      ; copia de F1-F10 (160 bytes)
 RAM_END     equ 0A300h
 
 COPYSZ      equ 4096        ; bytes por bloco na copia
-VWSZ        equ 920         ; 23 linhas x 40 colunas no visualizador
