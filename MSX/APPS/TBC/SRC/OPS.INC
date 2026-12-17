@@ -73,6 +73,21 @@ other_drive:
         ld a,(PAN0+P_DRV)
         ret
 
+; Barra de espaco: alterna a selecao da entrada sob o cursor
+op_select:
+        ld ix,(ACTIVE)
+        ld a,(ix+P_CNT)
+        or a
+        ret z
+        call cur_entry
+        ld bc,15
+        add hl,bc
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        ld ix,(ACTIVE)
+        jp draw_rows
+
 ; --- 5: apagar -------------------------------------------------------------
 op_delete:
         ld ix,(ACTIVE)
@@ -82,8 +97,33 @@ op_delete:
         ld hl,s_del
         call ask_yn
         ret nz
+        call count_selected
+        or a
+        jr nz,odb_multi
         ld ix,(ACTIVE)
-        call cur_entry
+        ld a,(ix+P_CUR)
+        ld (SO_I),a
+        jr odb_single
+odb_multi:
+        ld ix,(ACTIVE)
+        ld a,(ix+P_CNT)
+        ld (SO_J),a
+odb_loop:
+        ld a,(SO_J)
+        or a
+        jr z,odb_done_all
+        dec a
+        ld (SO_J),a
+        ld (SO_I),a
+        call entry_addr
+        ld bc,15
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr z,odb_next
+odb_delete_entry:
+        ld a,(SO_I)
+        call entry_addr
         ld a,(ix+P_DRV)
         ld de,FCB1
         call fcb_set
@@ -91,10 +131,29 @@ op_delete:
         ld c,F_DELETE
         call bdos
         inc a
-        jr nz,od_ok
+        jr nz,odb_next
         ld hl,s_edel
         call show_msg
-od_ok:  jp reload_all
+odb_next:
+        jr odb_loop
+odb_done_all:
+        jp reload_all
+odb_single:
+        ld ix,(ACTIVE)
+        ld a,(SO_I)
+        call entry_addr
+        ld a,(ix+P_DRV)
+        ld de,FCB1
+        call fcb_set
+        ld de,FCB1
+        ld c,F_DELETE
+        call bdos
+        inc a
+        jr nz,od_done
+        ld hl,s_edel
+        call show_msg
+od_done:
+        jp reload_all
 
 ; --- 4: renomear -----------------------------------------------------------
 op_rename:
@@ -130,6 +189,31 @@ op_rename:
 or_ok:  jp reload_all
 
 ; --- 3: copiar para a unidade do outro painel ------------------------------
+; Retorna A=1 se houver entradas selecionadas no painel ativo.
+count_selected:
+        ld ix,(ACTIVE)
+        ld b,(ix+P_CNT)
+        ld c,0
+cs_l:
+        ld a,c
+        cp b
+        jr nc,cs_done
+        ld a,c
+        call entry_addr
+        ld bc,15
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr z,cs_next
+        ld a,1
+        ret
+cs_next:
+        inc c
+        jr cs_l
+cs_done:
+        xor a
+        ret
+
 op_copy:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
@@ -148,8 +232,22 @@ op_copy:
 cp_go:  ld hl,s_copy
         call ask_yn
         ret nz
+        call count_selected
+        ld (SO_J),a
+        or a
+        jr nz,cp_multi
         ld ix,(ACTIVE)
-        call cur_entry
+        ld a,(ix+P_CUR)
+        ld (SO_I),a
+        jr cp_start
+cp_multi:
+        ld a,0FFh
+        ld (SO_I),a
+        jp cp_next
+cp_start:
+        ld ix,(ACTIVE)
+        ld a,(SO_I)
+        call entry_addr
         ld de,CPNAME
         ld bc,11
         ldir
@@ -237,6 +335,24 @@ cp_nc:  ld hl,(CP_N)
         sbc hl,de
         jr z,cp_lp
 cp_end: call cp_close
+        ld a,(SO_J)
+        or a
+        jr z,cp_done
+cp_next:
+        ld ix,(ACTIVE)
+        ld a,(SO_I)
+        inc a
+        ld (SO_I),a
+        cp (ix+P_CNT)
+        jr nc,cp_done
+        call entry_addr
+        ld bc,15
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr z,cp_next
+        jp cp_start
+cp_done:
         jp reload_all
 cp_full:
         call cp_close

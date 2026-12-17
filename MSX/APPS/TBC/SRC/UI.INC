@@ -172,6 +172,7 @@ dr_end: xor a
 
 ; HL = entrada -> imprime nome e tamanho, preenchendo a largura do painel
 print_entry:
+        push hl
         ld b,8
 pe1:    ld a,(hl)
         call vputc
@@ -188,8 +189,22 @@ pe3:    ld a,(hl)
         call vputc
         inc hl
         djnz pe3
+        pop de
+        ld h,d
+        ld l,e
+        ld bc,15
+        add hl,bc
+        ld a,(hl)
+        or a
+        ld a,'*'
+        jr nz,pe_mark
         ld a,' '
+pe_mark:
         call vputc
+        ld h,d
+        ld l,e
+        ld bc,11
+        add hl,bc
         ld a,(PANWIDTH)
         cp 20
         jr z,pe_size

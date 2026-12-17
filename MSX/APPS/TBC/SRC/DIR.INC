@@ -82,6 +82,10 @@ ae_ok:  call entry_addr
         add hl,bc
         ld bc,4
         ldir
+        call entry_addr
+        ld bc,15
+        add hl,bc
+        ld (hl),0
         inc (ix+P_CNT)
         or a
         ret
@@ -138,6 +142,15 @@ so_place:
         jr c,so_loop
         ret
 
+; 6: ordena alfabeticamente as entradas do painel ativo
+op_sort:
+        ld ix,(ACTIVE)
+        call sort_entries
+        xor a
+        ld (ix+P_CUR),a
+        ld (ix+P_TOP),a
+        jp draw_panel
+
 ; Compara 11 bytes (HL) com (DE). C se (HL)<(DE), Z se iguais.
 cmp11:
         ld b,11
@@ -177,8 +190,49 @@ reload_all:
         call reload_panel
         jp draw_all
 
+; Reconhece /1 na linha de comando para sistemas com um unico drive fisico.
+drive_config:
+        ld a,(0080h)
+        or a
+        ret z
+        ld b,a
+        ld hl,0081h
+dc_space:
+        ld a,(hl)
+        cp ' '
+        jr nz,dc_option
+        inc hl
+        djnz dc_space
+        ret
+dc_option:
+        cp '/'
+        ret nz
+        inc hl
+        djnz dc_number
+        ret
+dc_number:
+        ld a,(hl)
+        cp '1'
+        ret nz
+        inc hl
+        djnz dc_trailing
+        jr dc_single
+dc_trailing:
+        ld a,(hl)
+        cp ' '
+        ret nz
+        inc hl
+        djnz dc_trailing
+dc_single:
+        ld a,1
+        ld (ONE_DRIVE),a
+        ret
+
 ; 1: avanca o painel ativo para a proxima unidade disponivel
 op_drive:
+        ld a,(ONE_DRIVE)
+        or a
+        jr nz,od_unavailable
         ld ix,(ACTIVE)
         ld c,F_LOGIN
         call bdos
@@ -197,8 +251,14 @@ od_s:   rrca
         jr nz,od_s
         jr c,od_found
         djnz od_l
-        ret
+        jr od_unavailable
 od_found:
+        ld a,d
+        cp (ix+P_DRV)
+        jr z,od_unavailable
         ld (ix+P_DRV),d
         call read_dir
         jp draw_panel
+od_unavailable:
+        ld hl,s_nodrive
+        jp show_msg

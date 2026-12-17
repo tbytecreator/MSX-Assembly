@@ -22,8 +22,12 @@ Commander, para **MSX 1 ou superior com MSX-DOS 1**.
 A>TBC
 ```
 
-Para iniciar o TBC automaticamente, coloque a linha `TBC` no
-`AUTOEXEC.BAT` do disco.
+Em computadores com apenas um drive físico, use `TBC /1`. O MSX-DOS pode
+apresentar A: e B: como unidades lógicas do mesmo drive; a opção evita tentar
+alternar entre elas.
+
+Para iniciar o TBC automaticamente, coloque `TBC` (ou `TBC /1` para um único
+drive físico) no `AUTOEXEC.BAT` do disco.
 
 No emulador openMSX (Linux, Flatpak), use `./make.sh` ou `make run` para
 MSX 1, ou `./make80.sh` para MSX turbo R (80 colunas). A pasta `DOS/A`
@@ -40,7 +44,7 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ├──────────────────┤├──────────────────┤
 │4 files 698K      ││1 files 712K      │
 └──────────────────┘└──────────────────┘
-1Drv 2View 3Copy 4Ren 5Del S5Quit
+1Drv 2View 3Copy 4Ren 5Del 6Sort S5Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
@@ -57,8 +61,8 @@ subdiretórios, então cada painel mostra a raiz da unidade (até 128 arquivos).
 
 ## Teclas
 
-As ações usam as teclas **1** a **5** do teclado principal. As teclas
-**F1** a **F5** funcionam do mesmo jeito.
+As ações usam as teclas **1** a **6** e a barra de espaço no teclado principal. As teclas
+**F1** a **F6** funcionam do mesmo jeito.
 
 | Tecla                  | Função                                                       |
 |------------------------|--------------------------------------------------------------|
@@ -66,11 +70,13 @@ As ações usam as teclas **1** a **5** do teclado principal. As teclas
 | HOME                   | vai ao primeiro arquivo                                      |
 | SHIFT+HOME             | vai ao último arquivo                                        |
 | TAB, ← ou →            | alterna o painel ativo                                       |
+| **ESPAÇO**             | seleciona/desmarca o arquivo sob o cursor                    |
 | **1** / F1             | troca a unidade do painel ativo (próxima unidade disponível) |
 | **2** / F2             | visualiza o arquivo sob o cursor                             |
 | **3** / F3             | copia o arquivo para a unidade do outro painel               |
 | **4** / F4             | renomeia o arquivo                                           |
 | **5** / F5             | apaga o arquivo                                              |
+| **6** / F6             | ordena alfabeticamente o painel ativo                        |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
@@ -79,6 +85,8 @@ As ações usam as teclas **1** a **5** do teclado principal. As teclas
 
 Passa o painel ativo para a próxima unidade existente (A:, B:, ...),
 voltando à primeira depois da última, e relê o diretório.
+Com `TBC /1`, ou se não houver outra unidade lógica disponível, uma mensagem
+é exibida e o painel permanece na unidade atual.
 
 ### 2 - Visualizar
 
@@ -94,8 +102,13 @@ Arquivos binários (`.COM`, `.SYS`) aparecem com caracteres sem sentido; isso
 
 ### 3 - Copiar
 
-Copia o arquivo sob o cursor do painel ativo para a unidade do **outro**
-painel, mantendo o nome.
+Copia os arquivos selecionados do painel ativo para a unidade do **outro**
+painel, mantendo os nomes. Se não houver seleção, copia apenas o arquivo
+sob o cursor.
+
+- Pressione **ESPAÇO** para marcar arquivos; arquivos marcados mostram `*`
+  entre o nome e o tamanho.
+- Pressione **ESPAÇO** novamente para desmarcar.
 
 1. Pressione **3**.
 2. Confirme com **Y** (ou cancele com **N** / **ESC**).
@@ -113,8 +126,14 @@ caractere.
 
 ### 5 - Apagar
 
-Pede confirmação (**Y** / **N** / **ESC**) e apaga o arquivo sob o cursor.
+Pede confirmação (**Y** / **N** / **ESC**) e apaga todos os arquivos marcados
+com a barra de espaço. Sem seleção, apaga apenas o arquivo sob o cursor.
 A operação não pode ser desfeita.
+
+### 6 - Ordenar
+
+Ordena alfabeticamente os arquivos do painel ativo. O cursor volta ao
+primeiro arquivo.
 
 ### Shift+5 - Sair
 
@@ -126,6 +145,7 @@ MSX-DOS.
 | Mensagem                        | Significado                                                   |
 |---------------------------------|---------------------------------------------------------------|
 | Both panels use the same drive. | copiar exige unidades diferentes nos painéis                  |
+| No other drive available.       | não há outra unidade disponível para trocar                  |
 | File exists. Overwrite?         | o destino já tem um arquivo com esse nome                     |
 | Cannot open file.               | falha ao abrir o arquivo de origem                            |
 | Cannot create file.             | falha ao criar o arquivo no destino                           |

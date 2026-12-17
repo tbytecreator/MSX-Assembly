@@ -108,20 +108,26 @@ linha 23     barra de teclas ou instruções do visualizador
 
 Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 `S5` na barra indica Shift+5 (caractere `%` no teclado MSX).
-F1–F5 também funcionam: ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
-reprograma F1–F5 para gerar `1`–`5` e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
+F1–F6 também funcionam: ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
+reprograma F1–F6 para gerar `1`–`6` e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
 | Tecla               | Ação                                                        |
 |---------------------|-------------------------------------------------------------|
 | ↑ / ↓               | move cursor                                                 |
 | HOME / SHIFT+HOME   | primeiro / último arquivo                                   |
 | TAB, ← , →          | alterna painel ativo                                        |
+| ESPAÇO              | seleciona/desmarca o arquivo sob o cursor                   |
 | 1                   | próxima unidade no painel ativo                             |
 | 2                   | visualizar (texto bruto; SPACE/BS paginam, ESC ou 2 fecha)  |
-| 3                   | copiar para a unidade do outro painel                       |
+| 3                   | copiar selecionados para a unidade do outro painel          |
 | 4                   | renomear                                                    |
-| 5                   | apagar                                                      |
+| 5                   | apagar arquivos selecionados                                |
+| 6                   | ordenar alfabeticamente o painel ativo                      |
 | Shift+5             | sair                                                        |
+
+`TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
+exibe uma mensagem sem sair do programa. Sem `/1`, o vetor de login do BDOS
+(`18h`) determina as unidades lógicas; ele pode incluir um B: virtual.
 
 Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
@@ -177,10 +183,7 @@ O programa verifica no início se a TPA chega a `RAM_END` (A300h).
 
 ## Roadmap
 
-1. Validar em openMSX (MSX-DOS 1) e corrigir ajustes de BDOS/BIOS.
-2. Tratador próprio de erros de disco (sem prompt do DOS sobre a tela).
-3. Seleção múltipla (INS) e operações em lote.
-4. Executar `.COM` com ENTER; linha de comando.
-5. Visualizador com quebra de linha em CR/LF; modo hexadecimal.
-6. Editor simples (F4); formatar disco; atributos.
-7. Suporte a MSX-DOS 2 (subdiretórios, FIB) em build separado.
+1. Executar `.COM` com ENTER; linha de comando.
+2. Visualizador com quebra de linha em CR/LF; modo hexadecimal.
+3. Editor simples (F4); formatar disco; atributos.
+4. Suporte a MSX-DOS 2 (subdiretórios, FIB) em build separado.

@@ -27,6 +27,7 @@ mem_ok:
         ld bc,ENT0-PAN0-1
         ld (hl),0
         ldir
+        call drive_config
 
         ; Detecta a versao na ROM principal, que nao esta mapeada no DOS.
         ld a,(EXPTBL)
@@ -73,7 +74,7 @@ video_pagesize:
         call load_font
         call cls
 
-        ; F1-F5 passam a gerar '1'..'5'
+        ; F1-F6 passam a gerar '1'..'6'
         ld hl,FNKSTR
         ld de,FNKSAVE
         ld bc,160
@@ -83,7 +84,7 @@ video_pagesize:
         inc hl
         ld (hl),0
         ld hl,FNKSTR
-        ld b,5
+        ld b,6
         ld a,'1'
 fk_l:   ld (hl),a
         inc hl
@@ -138,9 +139,13 @@ main_loop:
         cp '3'
         jr z,key_f5
         cp '4'
-        jr z,key_f6
+        jr z,key_f4
         cp '5'
-        jr z,key_f8
+        jp z,key_f8
+        cp '6'
+        jp z,key_f6_sort
+        cp K_SPACE
+        jp z,key_space
         cp K_QUIT
         jr z,quit
         jr main_loop
@@ -193,7 +198,14 @@ key_f3: call op_view
         jp main_loop
 key_f5: call op_copy
         jp main_loop
-key_f6: call op_rename
+key_f4:
+        call op_rename
+        jp main_loop
+key_f6_sort:
+        call op_sort
+        jp main_loop
+key_space:
+        call op_select
         jp main_loop
 key_f8: call op_delete
         jp main_loop

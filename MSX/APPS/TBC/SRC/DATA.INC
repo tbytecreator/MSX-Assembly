@@ -13,6 +13,7 @@ s_copy:     defb "Copy to other panel drive?",0
 s_over:     defb "File exists. Overwrite?",0
 s_ren:      defb "New name: ",0
 s_same:     defb "Both panels use the same drive.",0
+s_nodrive:  defb "No other drive available.",0
 s_edel:     defb "Delete failed.",0
 s_eren:     defb "Rename failed.",0
 s_eopen:    defb "Cannot open file.",0
@@ -26,5 +27,6 @@ keybar:     defb "1",0,"Drv",0
             defb "3",0,"Copy",0
             defb "4",0,"Ren",0
             defb "5",0,"Del",0
-            defb "S5",0,"Quit",0
+            defb "6",0,"Sort",0
+            defb "10",0,"Quit",0
             defb 0FFh

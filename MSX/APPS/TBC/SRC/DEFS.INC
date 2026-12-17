@@ -52,6 +52,7 @@ K_RIGHT     equ 1Ch
 K_LEFT      equ 1Dh
 K_UP        equ 1Eh
 K_DOWN      equ 1Fh
+K_SPACE     equ 20h
 K_QUIT      equ '%'         ; Shift+5 no teclado MSX
 
 ; --- Caracteres de moldura (padroes proprios nos codigos 1..8) -------------
@@ -113,6 +114,7 @@ SCRWIDTH    equ 8160h       ; 40 ou 80 colunas
 PANWIDTH    equ 8161h       ; largura de cada painel
 VWPAGESZ    equ 8162h       ; (word) 23 linhas do visualizador
 FONTBASE    equ 8164h       ; (word) tabela de padroes selecionada pelo VDP
+ONE_DRIVE   equ 8166h       ; 1 se iniciado com /1
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2048 bytes
 ENT1        equ 8A00h
 COPYBUF     equ 9200h       ; 4096 bytes
