@@ -15,7 +15,7 @@ Códigos fonte para MSX
 
 Aplicativos criados pelo TByteCreator para o seu MSX
 
-#### PCURSOR (MSX>APPS>TBC)
+#### PCURSOR (MSX>APPS>PCURSOR)
 
 Um cursor piscante para o seu MSX. O código é baseado no programa de Luiz Carlos Bittencourt publicado na revista *Clube MSX No. 9*.
 
