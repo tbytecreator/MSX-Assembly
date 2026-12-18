@@ -12,14 +12,14 @@
 O arquivo `AUTOEXEC.BAT` da unidade A inicia automaticamente o programa:
 
 ```text
-TBCFLSH.COM
+TBCSFLSH.COM
 ```
 
 Para iniciar manualmente no prompt do MSX-DOS:
 
 ```text
 A:
-TBCFLSH.COM
+TBCSFLSH.COM
 ```
 
 ## Uso
@@ -38,7 +38,7 @@ WRTSST <nome-da-rom>
 
 `WRTSST.COM` deve mostrar o progresso e o resultado da gravacao na tela. Leia a mensagem final antes de remover a energia ou reiniciar o MSX.
 
-No MSX-DOS 2, o programa tenta retornar automaticamente ao painel apos o encerramento do utilitario. No MSX-DOS 1, o programa cria `FLASH.BAT`, que executa o `WRTSST.COM` e depois relanca `TBCFLSH.COM`. Execute:
+No MSX-DOS 2, o programa tenta retornar automaticamente ao painel apos o encerramento do utilitario. No MSX-DOS 1, o programa cria `FLASH.BAT`, que executa o `WRTSST.COM` e depois relanca `TBCSFLSH.COM`. Execute:
 
 ```text
 FLASH.BAT

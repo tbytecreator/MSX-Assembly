@@ -15,4 +15,4 @@ Aplicativo em Assembly Z80 para MSX-DOS que lista arquivos `.ROM` e tem como obj
 
 ## Compilação e emulação
 
-Execute `./make.sh` para compilar com PASMO, copiar `TBCFLSH.COM` para `DOS/A/` e iniciar o openMSX com a máquina Gradiente Expert GPC-1. O script requer PASMO, Flatpak e o aplicativo Flatpak `org.openmsx.openMSX`.
+Execute `./make.sh` para compilar com PASMO, copiar `TBCSFLSH.COM` para `DOS/A/` e iniciar o openMSX com a máquina Gradiente Expert GPC-1. O script requer PASMO, Flatpak e o aplicativo Flatpak `org.openmsx.openMSX`.

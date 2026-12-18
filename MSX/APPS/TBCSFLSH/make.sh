@@ -25,7 +25,8 @@ fi
 echo "Compilando TBCSFLSH..."
 mkdir -p .dist DOS/B
 pasmo -I SRC SRC/TBCSFLSH.ASM .dist/TBCSFLSH.COM .dist/TBCSFLSH.sym
-cp -- .dist/TBCSFLSH.COM DOS/A/TBCFLSH.COM
+cp -- .dist/TBCSFLSH.COM DOS/A/TBCSFLSH.COM
+rm -f -- DOS/A/TBCFLSH.COM
 
 echo "Iniciando openMSX com o Gradiente GPC-1..."
 exec flatpak run org.openmsx.openMSX \
