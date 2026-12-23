@@ -57,13 +57,54 @@ draw_header:
         call gotoxy
         ld a,(SCRWIDTH)
         ld b,a
-        ld a,CH_H
+        ld a,' '
         call vfill
         ld d,0
-        ld e,2
+        ld e,0
         call gotoxy
         ld hl,s_header
-        jp vputs
+        call vputs
+        ; KB livres entre a area reservada e o topo da TPA.
+        ld hl,(0006h)
+        ld de,RAM_END
+        or a
+        sbc hl,de
+        ld a,h
+        srl a
+        srl a
+        ld l,a
+        ld h,0
+        ld b,7                          ; "RAM: " + 1 digito + "K"
+        ld de,10
+        call ram_digit
+        ld de,100
+        call ram_digit
+        ld de,1000
+        call ram_digit
+        ld de,10000
+        call ram_digit
+        ld a,(SCRWIDTH)
+        sub b
+        ld e,a
+        ld d,0
+        push hl
+        call gotoxy
+        ld hl,s_ram
+        call vputs
+        pop hl
+        call print_dec
+        ld a,'K'
+        jp vputc
+
+; HL = valor, DE = limite decimal; aumenta B se o valor tem mais um digito.
+ram_digit:
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret c
+        inc b
+        ret
 
 ; IX = painel
 draw_panel:

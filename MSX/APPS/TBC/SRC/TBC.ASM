@@ -53,6 +53,10 @@ video_pagesize:
         ; modo texto, branco sobre azul escuro
         ld a,(CNSDFG)
         ld (CNSDSAVE),a
+        ld hl,FORCLR
+        ld de,COLSAVE
+        ld bc,3
+        ldir
         ld a,15
         ld (FORCLR),a
         ld a,4
@@ -133,22 +137,24 @@ main_loop:
         cp K_RIGHT
         jr z,key_tab
         cp '1'
-        jr z,key_f1
+        jp z,key_f1
         cp '2'
-        jr z,key_f3
+        jp z,key_f3
         cp '3'
-        jr z,key_f5
+        jp z,key_f5
         cp '4'
-        jr z,key_f4
+        jp z,key_f4
         cp '5'
         jp z,key_f8
         cp '6'
         jp z,key_f6_sort
         cp K_SPACE
         jp z,key_space
+        cp K_ENTER
+        jp z,key_enter
         cp K_QUIT
-        jr z,quit
-        jr main_loop
+        jp z,quit
+        jp main_loop
 
 key_up:
         ld ix,(ACTIVE)
@@ -178,7 +184,7 @@ set_cur:
         ld (ix+P_CUR),a
         call scroll_fix
         call draw_rows
-        jr main_loop
+        jp main_loop
 
 key_tab:
         ld hl,(ACTIVE)
@@ -207,11 +213,21 @@ key_f6_sort:
 key_space:
         call op_select
         jp main_loop
+key_enter:
+        call op_execute
+        jp main_loop
 key_f8: call op_delete
         jp main_loop
 
 ; --- Saida: restaura a linha de teclas de funcao e limpa a tela --------------
 quit:
+        call restore_keys
+        ld e,0Ch                        ; CLS
+        ld c,02h
+        call BDOSV
+        jp 0
+
+restore_keys:
         ld hl,FNKSAVE
         ld de,FNKSTR
         ld bc,160
@@ -222,10 +238,16 @@ quit:
         jr z,q1
         ld ix,DSPFNK
         call bios
-q1:     ld e,0Ch                        ; CLS
-        ld c,02h
-        call BDOSV
-        jp 0
+q1:     ret
+
+restore_console:
+        ld hl,COLSAVE
+        ld de,FORCLR
+        ld bc,3
+        ldir
+        ld ix,INITXT
+        call bios
+        jp restore_keys
 
         include "VIDEO.INC"
         include "UI.INC"

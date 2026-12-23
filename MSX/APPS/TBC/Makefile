@@ -11,7 +11,14 @@ $(OUT)/TBC.COM: $(wildcard SRC/*.ASM SRC/*.INC)
 run:
 	bash make.sh
 
+test: all
+	bash TESTS/view.sh
+	bash TESTS/exec.sh
+
+test-view: all
+	bash TESTS/view.sh
+
 clean:
 	rm -f $(OUT)/TBC.COM $(OUT)/TBC.sym
 
-.PHONY: all run clean
+.PHONY: all run test test-view clean

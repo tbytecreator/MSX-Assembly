@@ -21,6 +21,15 @@ F_ALLOC     equ 1Bh
 F_WRBLK     equ 26h
 F_RDBLK     equ 27h
 
+; Deslocamentos no COMMAND.COM 1.11 do MSX-DOS 1 (base = (0007h)-14h).
+CMD_SIG     equ 0086h
+CMD_BAT     equ 02EDh       ; registra o lote no FCB de comando
+CMD_COM     equ 033Fh       ; carrega o programa do FCB de comando
+CMD_LINE_N  equ 114Fh       ; tamanho da linha de comando
+CMD_LINE    equ 1150h       ; linha de comando (terminada em CR)
+CMD_FCB     equ 120Ah       ; FCB de comando (resultado da abertura)
+CMD_MAX     equ 12CEh       ; limite superior do programa
+
 ; --- BIOS / variaveis de sistema -------------------------------------------
 CALSLT      equ 001Ch       ; chamada inter-slot (existe na pagina 0 do DOS)
 RDSLT       equ 000Ch
@@ -115,6 +124,17 @@ PANWIDTH    equ 8161h       ; largura de cada painel
 VWPAGESZ    equ 8162h       ; (word) 23 linhas do visualizador
 FONTBASE    equ 8164h       ; (word) tabela de padroes selecionada pelo VDP
 ONE_DRIVE   equ 8166h       ; 1 se iniciado com /1
+COLSAVE     equ 8168h       ; cores originais: frente, fundo e borda
+SHELLBASE   equ 816Bh       ; (word) base do COMMAND.COM residente
+EXBAT       equ 816Dh       ; 1 se a entrada selecionada e BAT
+VWMODE      equ 816Eh       ; 0=texto, 1=hexadecimal
+VWHEXROW    equ 816Fh       ; linha atual do modo hexadecimal
+VWHEXLEFT   equ 8170h       ; (word) bytes restantes na pagina hexadecimal
+VWHEXCOUNT  equ 8172h       ; bytes validos na linha hexadecimal
+VWHEXPTR    equ 8173h       ; (word) inicio da linha no buffer
+VWHEXADDR   equ 8175h       ; (dword) endereco da linha hexadecimal
+VWSIZE      equ 8179h       ; (dword) tamanho do arquivo
+VWNEXT      equ 817Dh       ; (dword) inicio da proxima pagina
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2048 bytes
 ENT1        equ 8A00h
 COPYBUF     equ 9200h       ; 4096 bytes

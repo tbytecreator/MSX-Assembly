@@ -4,6 +4,7 @@
 
 s_nomem:    defb "Not enough memory.",13,10,"$"
 s_header:   defb "[TByteCreator Commander]",0
+s_ram:      defb "RAM: ",0
 s_files:    defb " files ",0
 s_yn:       defb " (Y/N)",0
 s_press:    defb "Press any key",0
@@ -19,7 +20,19 @@ s_eren:     defb "Rename failed.",0
 s_eopen:    defb "Cannot open file.",0
 s_emake:    defb "Cannot create file.",0
 s_full:     defb "Disk full. Copy aborted.",0
+s_noshell:  defb "Cannot find MSX-DOS shell.",0
+s_execbig:  defb "Program too big to fit in memory.",0
+s_execempty:defb "Cannot execute empty file.",0
 s_vwbar:    defb "SPACE/BS: page   ESC: close",0
+s_cmdsig:   defb "COMMAND"
+ext_com:    defb "COM"
+ext_exe:    defb "EXE"
+ext_bat:    defb "BAT"
+view_bin_ext:
+            defb "COM","EXE","SYS","BIN","DAT","OBJ","LIB","ROM","OVL"
+            defb "REL","PRL","DSK","IMG","Z80","ZIP","BMP","WAV","SCR"
+            defb "FNT","CHR","GFX","PAL",0
+hex_digits: defb "0123456789ABCDEF"
 
 ; Barra de teclas: pares (numero, rotulo), terminada por 0FFh
 keybar:     defb "1",0,"Drv",0

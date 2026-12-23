@@ -36,7 +36,7 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ## A tela
 
 ```ascii
-──[TByteCreator Commander]──────────────
+[TByteCreator Commander]        RAM: 12K
 ┌─────── A: ───────┐┌─────── B: ───────┐
 │AUTOEXEC.BAT    1K││TESTE1  .TXT    1K│
 │COMMAND .COM    7K││                  │
@@ -49,6 +49,9 @@ vira a unidade A: e `DOS/B` a unidade B:.
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
 - Em 80 colunas, cada painel ocupa 40 colunas; em 40, ocupa 20.
+- O título fica na coluna inicial e a RAM livre fica alinhada à direita do
+  cabeçalho, em KB inteiros. É a memória da TPA acima da área reservada pelo
+  TBC; não inclui a RAM de vídeo nem a memória do MSX-DOS ou do TBC.
 - O título do painel ativo aparece em vídeo inverso e a linha do cursor
   também é destacada.
 - Cada linha mostra o nome, a extensão e o tamanho em KB (arredondado para
@@ -70,9 +73,10 @@ As ações usam as teclas **1** a **6** e a barra de espaço no teclado principa
 | HOME                   | vai ao primeiro arquivo                                      |
 | SHIFT+HOME             | vai ao último arquivo                                        |
 | TAB, ← ou →            | alterna o painel ativo                                       |
+| **ENTER**              | executa o arquivo `.COM`, `.BAT` ou `.EXE` sob o cursor      |
 | **ESPAÇO**             | seleciona/desmarca o arquivo sob o cursor                    |
 | **1** / F1             | troca a unidade do painel ativo (próxima unidade disponível) |
-| **2** / F2             | visualiza o arquivo sob o cursor                             |
+| **2** / F2             | visualiza o arquivo marcado ou sob o cursor                  |
 | **3** / F3             | copia o arquivo para a unidade do outro painel               |
 | **4** / F4             | renomeia o arquivo                                           |
 | **5** / F5             | apaga o arquivo                                              |
@@ -80,6 +84,19 @@ As ações usam as teclas **1** a **6** e a barra de espaço no teclado principa
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
+
+### ENTER - Executar
+
+Executa somente o arquivo sob o cursor, mesmo se houver arquivos marcados.
+O nome e a unidade vêm do painel ativo; não é preciso trocar de unidade.
+O TBC restaura a tela e as teclas de função antes de entregar o controle ao
+MSX-DOS. Ao terminar o programa ou lote, volta ao prompt do MSX-DOS, não ao
+TBC. Para abrir o TBC novamente, digite `TBC`.
+
+`.COM` e `.EXE` são carregados como programas Z80, sem argumentos.
+`.EXE` não significa compatibilidade com executáveis MZ do MS-DOS/Windows.
+`.BAT` é processado pelo COMMAND.COM do MSX-DOS 1, incluindo seus comandos e
+programas. ENTER não faz nada em outros tipos de arquivo.
 
 ### 1 - Trocar de unidade
 
@@ -90,15 +107,26 @@ Com `TBC /1`, ou se não houver outra unidade lógica disponível, uma mensagem
 
 ### 2 - Visualizar
 
-Mostra o conteúdo do arquivo como texto bruto.
-Cada página ocupa 23 linhas, com 40 ou 80 caracteres por linha conforme o modo.
+Abre o arquivo sob o cursor se ele estiver marcado; caso contrário, abre o
+primeiro arquivo marcado no painel ativo. Sem marcações, abre o arquivo sob o
+cursor. Se houver vários marcados, desmarque os demais ou coloque o cursor
+sobre o que deseja ver.
+
+Arquivos com extensões binárias conhecidas (`.COM`, `.EXE`, `.SYS`, `.BIN`,
+`.DAT`, entre outras) ou com bytes não textuais abrem em hexadecimal. Os demais
+aparecem como texto bruto, com 23 linhas de 40 ou 80 caracteres por página.
+
+No modo hexadecimal, cada linha mostra o endereço de 32 bits em hexadecimal
+à esquerda, os bytes em hexadecimal no centro e seus equivalentes ASCII à
+direita, entre `|`. Bytes não imprimíveis aparecem como `.` na coluna ASCII.
+Em 40 colunas são exibidos 8 bytes por linha; em 80, 16 bytes, separados por
+espaços e agrupados em dois blocos. Cada página contém 23 linhas (184 ou
+368 bytes). A visualização é somente leitura; não altera o arquivo.
 
 - **SPACE**: próxima página.
 - **BACKSPACE**: página anterior.
+- **↓** / **↑**: também avançam / retrocedem uma página.
 - **ESC** (ou **2**): fecha o visualizador.
-
-Arquivos binários (`.COM`, `.SYS`) aparecem com caracteres sem sentido; isso
-é esperado.
 
 ### 3 - Copiar
 
@@ -142,23 +170,23 @@ MSX-DOS.
 
 ## Mensagens
 
-| Mensagem                        | Significado                                                   |
-|---------------------------------|---------------------------------------------------------------|
-| Both panels use the same drive. | copiar exige unidades diferentes nos painéis                  |
-| No other drive available.       | não há outra unidade disponível para trocar                  |
-| File exists. Overwrite?         | o destino já tem um arquivo com esse nome                     |
-| Cannot open file.               | falha ao abrir o arquivo de origem                            |
-| Cannot create file.             | falha ao criar o arquivo no destino                           |
-| Disk full. Copy aborted.        | o destino não tem espaço                                      |
-| Delete failed. / Rename failed. | o MSX-DOS recusou a operação (por exemplo, nome já existente) |
-| Not enough memory.              | a TPA é pequena demais para o TBC                             |
+| Mensagem                          | Significado                                                   |
+|-----------------------------------|---------------------------------------------------------------|
+| Both panels use the same drive.   | copiar exige unidades diferentes nos painéis                  |
+| No other drive available.         | não há outra unidade disponível para trocar                   |
+| File exists. Overwrite?           | o destino já tem um arquivo com esse nome                     |
+| Cannot open file.                 | falha ao abrir o arquivo de origem                            |
+| Cannot create file.               | falha ao criar o arquivo no destino                           |
+| Disk full. Copy aborted.          | o destino não tem espaço                                      |
+| Delete failed. / Rename failed.   | o MSX-DOS recusou a operação (por exemplo, nome já existente) |
+| Cannot find MSX-DOS shell.        | não foi possível localizar o COMMAND.COM compatível           |
+| Program too big to fit in memory. | o programa não cabe na memória disponível                     |
+| Cannot execute empty file.        | o programa `.COM` ou `.EXE` está vazio                        |
+| Not enough memory.                | a TPA é pequena demais para o TBC                             |
 
 ## Limitações
 
 - Sem subdiretórios (limitação do MSX-DOS 1).
-- Sem seleção múltipla: uma operação por arquivo.
 - Máximo de 128 arquivos por unidade.
 - Erros de disco do próprio DOS (por exemplo, unidade sem disco) mostram o
   prompt padrão do MSX-DOS por cima da tela.
-- Funcionamento em hardware real ainda não foi validado; os testes foram
-  feitos no openMSX.

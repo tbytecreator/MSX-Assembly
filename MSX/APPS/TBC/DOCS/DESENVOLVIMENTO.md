@@ -16,6 +16,15 @@ pasmo -I SRC SRC/TBC.ASM .dist/TBC.COM .dist/TBC.sym
 Formato de saída: binário puro (`.COM`), `org 0100h`. Copie `TBC.COM` para um
 disco MSX-DOS e execute `TBC`.
 
+`make test` compila e executa os testes no openMSX Flatpak: cabeçalho e RAM
+em 40 colunas (Gradiente Expert) e 80 colunas (Sanyo PHC-23); ENTER para COM
+e EXE na unidade B sem argumentos, BAT que chama outro programa, TXT sem
+ação, COM vazio e seleção exata quando COM e BAT têm o mesmo nome. Também
+exercita o visualizador em 40 e 80 colunas: seleção, hexadecimal/ASCII,
+paginação e modo texto. Os discos de teste são temporários e não alteram
+`DOS/A` nem `DOS/B`. Use `make test-view` para executar apenas os testes
+do visualizador.
+
 ## Execução no openMSX Flatpak
 
 No Linux, execute na pasta do projeto:
@@ -61,7 +70,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/VIDEO.INC` | Acesso direto ao VDP, fonte de moldura/invertida, impressão decimal |
 | `SRC/UI.INC`    | Painéis, barra de teclas e diálogos modais                          |
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
-| `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar                                |
+| `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
 | `make80.sh`     | Mesmo fluxo no openMSX com MSX turbo R                              |
@@ -95,14 +104,19 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 ```ascii
 col 0..19 ou 0..39    painel esquerdo
 col 20..39 ou 40..79  painel direito
-linha 0      nome do programa sobre uma linha horizontal
-linha 1      borda superior + unidade (invertida se painel ativo)
-linhas 2-19  arquivos (NOME.EXT e tamanho em KB)
-linha 20     separador
-linha 21     "N files LIVRE K"
-linha 22     borda inferior
-linha 23     barra de teclas ou instruções do visualizador
+linha 0               nome do programa à esquerda e RAM livre à direita
+linha 1               borda superior + unidade (invertida se painel ativo)
+linhas 2-19           arquivos (NOME.EXT e tamanho em KB)
+linha 20              separador
+linha 21              "N files LIVRE K"
+linha 22              borda inferior
+linha 23              barra de teclas ou instruções do visualizador
 ```
+
+O cabeçalho mostra a RAM livre da TPA em KB inteiros, calculada a partir do
+topo em `0006h` menos `RAM_END` (`A300h`). O valor é alinhado à direita,
+separado do título por espaços, e não inclui a área reservada pelo TBC, a
+memória do MSX-DOS ou a VRAM.
 
 ### Teclado
 
@@ -111,19 +125,20 @@ Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 F1–F6 também funcionam: ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
 reprograma F1–F6 para gerar `1`–`6` e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
-| Tecla               | Ação                                                        |
-|---------------------|-------------------------------------------------------------|
-| ↑ / ↓               | move cursor                                                 |
-| HOME / SHIFT+HOME   | primeiro / último arquivo                                   |
-| TAB, ← , →          | alterna painel ativo                                        |
-| ESPAÇO              | seleciona/desmarca o arquivo sob o cursor                   |
-| 1                   | próxima unidade no painel ativo                             |
-| 2                   | visualizar (texto bruto; SPACE/BS paginam, ESC ou 2 fecha)  |
-| 3                   | copiar selecionados para a unidade do outro painel          |
-| 4                   | renomear                                                    |
-| 5                   | apagar arquivos selecionados                                |
-| 6                   | ordenar alfabeticamente o painel ativo                      |
-| Shift+5             | sair                                                        |
+| Tecla               | Ação                                                          |
+|---------------------|---------------------------------------------------------------|
+| ↑ / ↓               | move cursor                                                   |
+| HOME / SHIFT+HOME   | primeiro / último arquivo                                     |
+| TAB, ← , →          | alterna painel ativo                                          |
+| ENTER               | executa `.COM`, `.BAT` ou `.EXE` sob o cursor                 |
+| ESPAÇO              | seleciona/desmarca o arquivo sob o cursor                     |
+| 1                   | próxima unidade no painel ativo                               |
+| 2                   | visualizar texto ou hexadecimal (SPACE/BS paginam, ESC fecha) |
+| 3                   | copiar selecionados para a unidade do outro painel            |
+| 4                   | renomear                                                      |
+| 5                   | apagar arquivos selecionados                                  |
+| 6                   | ordenar alfabeticamente o painel ativo                        |
+| Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
 exibe uma mensagem sem sair do programa. Sem `/1`, o vetor de login do BDOS
@@ -132,8 +147,15 @@ exibe uma mensagem sem sair do programa. Sem `/1`, o vetor de login do BDOS
 Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
-O visualizador usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
-80 colunas.
+O visualizador prefere o arquivo sob o cursor se estiver marcado; senão usa
+a primeira entrada marcada ou, sem marcações, a entrada sob o cursor.
+O modo texto usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
+80 colunas. Extensões binárias conhecidas ou bytes fora do ASCII imprimível
+e dos controles de texto comuns (`TAB`, `LF`, `FF`, `CR`, `1Ah`) selecionam
+o modo hexadecimal. Nesse modo, os endereços de 32 bits ficam à esquerda,
+os bytes em hexadecimal no centro e o ASCII à direita; há 8 bytes por linha
+em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
+é somente leitura e não avança para uma página vazia depois do fim do arquivo.
 
 ### Dados
 
@@ -145,6 +167,12 @@ O visualizador usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
   (assume setor de 512 bytes).
 - Cópia: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
   bytes) com posição de 32 bits mantida em `CP_POS`; preserva o tamanho exato.
+- Execução: o COMMAND.COM 1.11 do MSX-DOS 1 fica na página indicada pelo byte
+  alto de `0006h` menos `14h`. O TBC confere a assinatura `COMMAND` e os
+  pontos de entrada antes de usar o FCB do shell. `.COM` e `.EXE` usam o
+  carregador binário Z80 do shell; `.BAT` registra o arquivo no shell e volta
+  ao DOS para processá-lo. O programa selecionado é aberto com BDOS `0Fh`
+  na unidade do painel, com registro de 1 byte e sem argumentos.
 
 ### Convenções do código
 
@@ -183,7 +211,4 @@ O programa verifica no início se a TPA chega a `RAM_END` (A300h).
 
 ## Roadmap
 
-1. Executar `.COM` com ENTER; linha de comando.
-2. Visualizador com quebra de linha em CR/LF; modo hexadecimal.
-3. Editor simples (F4); formatar disco; atributos.
-4. Suporte a MSX-DOS 2 (subdiretórios, FIB) em build separado.
+1. Suporte a MSX-DOS 2 (subdiretórios, FIB) em build separado.
