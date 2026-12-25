@@ -44,7 +44,7 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ├──────────────────┤├──────────────────┤
 │4 files 698K      ││1 files 712K      │
 └──────────────────┘└──────────────────┘
-1Drv 2View 3Copy 4Ren 5Del 6Sort S5Quit
+1Drv 2View 3Copy 4Ren 5Del 6Sort 10Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
