@@ -21,6 +21,27 @@ F_ALLOC     equ 1Bh
 F_WRBLK     equ 26h
 F_RDBLK     equ 27h
 
+; --- MSX-DOS 2 / Nextor (nao existem no DOS 1) -----------------------------
+F_FFIRST    equ 40h         ; IX = FIB
+F_FNEXT     equ 41h
+F_CREATE    equ 44h
+F_GETCD     equ 59h
+F_CHDIR     equ 5Ah
+F_EXPLAIN   equ 66h
+F_DOSVER    equ 6Fh
+ATTR_DIR    equ 10h
+
+; Deslocamentos no File Info Block (FIB, 64 bytes)
+FIB_NAME    equ 1           ; "NOME.EXT",0
+FIB_ATTR    equ 14
+FIB_DATE    equ 17
+FIB_SIZE    equ 21
+
+; Sistema detectado (OSTYPE)
+OS_DOS1     equ 1
+OS_DOS2     equ 2
+OS_NEXTOR   equ 3
+
 ; Deslocamentos no COMMAND.COM 1.11 do MSX-DOS 1 (base = (0007h)-14h).
 CMD_SIG     equ 0086h
 CMD_BAT     equ 02EDh       ; registra o lote no FCB de comando
@@ -62,7 +83,9 @@ K_LEFT      equ 1Dh
 K_UP        equ 1Eh
 K_DOWN      equ 1Fh
 K_SPACE     equ 20h
+K_BSLASH    equ 5Ch         ; separador de diretorios
 K_QUIT      equ '%'         ; Shift+5 no teclado MSX
+K_MKDIR     equ '7'         ; somente DOS 2 e Nextor
 
 ; --- Caracteres de moldura (padroes proprios nos codigos 1..8) -------------
 CH_H        equ 1
@@ -89,6 +112,7 @@ P_X         equ 4           ; coluna inicial na tela
 P_ENT       equ 5           ; (word) ponteiro para a tabela de entradas
 P_FREE      equ 7           ; (word) espaco livre em KB
 P_SORT      equ 9           ; criterio SORT_*, somado a SORT_REV se invertido
+P_PATH      equ 10          ; (word) diretorio atual, sem unidade nem '\' inicial
 
 ; Sentido padrao: nome A-Z, data mais nova primeiro, maior tamanho primeiro
 SORT_NAME   equ 0
@@ -98,8 +122,9 @@ SORT_REV    equ 80h
 
 ; --- Deslocamentos na entrada ----------------------------------------------
 ENT_SIZE    equ 11          ; tamanho (4 bytes)
-ENT_MARK    equ 15          ; marca de selecao (0 ou 1)
+ENT_MARK    equ 15          ; bit 0 = selecionado, bit 1 = diretorio
 ENT_DATE    equ 16          ; data DOS da ultima modificacao (2 bytes)
+ENT_DIR     equ 2           ; diretorios nunca sao selecionados
 
 ; --- FCB -------------------------------------------------------------------
 FCB_LEN     equ 37
@@ -147,11 +172,16 @@ VWHEXPTR    equ 8173h       ; (word) inicio da linha no buffer
 VWHEXADDR   equ 8175h       ; (dword) endereco da linha hexadecimal
 VWSIZE      equ 8179h       ; (dword) tamanho do arquivo
 VWNEXT      equ 817Dh       ; (dword) inicio da proxima pagina
+OSTYPE      equ 8181h       ; OS_DOS1, OS_DOS2 ou OS_NEXTOR
 TMPENT      equ 8190h       ; ENT_SZ bytes (usado na ordenacao)
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2304 bytes
 ENT1        equ 8B00h
 COPYBUF     equ 9400h       ; 4096 bytes
 FNKSAVE     equ 0A400h      ; copia de F1-F10 (160 bytes)
-RAM_END     equ 0A500h
+PATH0       equ 0A500h      ; diretorio do painel esquerdo (64 bytes)
+PATH1       equ 0A540h      ; diretorio do painel direito (64 bytes)
+PATHBUF     equ 0A580h      ; "X:\caminho" ou mensagem de erro (80 bytes)
+RAM_END     equ 0A600h
+FIB         equ DMA         ; usado so durante a leitura de diretorio
 
 COPYSZ      equ 4096        ; bytes por bloco na copia

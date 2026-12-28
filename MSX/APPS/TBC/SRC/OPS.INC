@@ -79,6 +79,8 @@ op_select:
         ld a,(ix+P_CNT)
         or a
         ret z
+        call cur_is_dir
+        ret nz
         call cur_entry
         ld bc,15
         add hl,bc
@@ -88,12 +90,14 @@ op_select:
         ld ix,(ACTIVE)
         jp draw_rows
 
-; --- ENTER: executa COM, EXE (codigo Z80) ou BAT --------------------------
+; --- ENTER: entra no diretorio ou executa COM, EXE (codigo Z80) ou BAT -----
 op_execute:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
         or a
         ret z
+        call cur_is_dir
+        jp nz,enter_dir
         call cur_entry
         ld de,CPNAME
         ld bc,11
@@ -277,15 +281,33 @@ fs_fail:
         scf
         ret
 
+; Sem selecao e com o cursor num diretorio nao ha arquivo para operar:
+; avisa e retorna C=1.
+need_file:
+        call count_selected
+        or a
+        ret nz
+        call cur_is_dir
+        ret z
+        ld hl,s_isdir
+        call show_msg
+        scf
+        ret
+
 ; --- 5: apagar -------------------------------------------------------------
 op_delete:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
         or a
         ret z
+        call need_file
+        ret c
         ld hl,s_del
         call ask_yn
         ret nz
+        ld ix,(ACTIVE)
+        call panel_chdir
+        jp nz,show_dos_error
         call count_selected
         or a
         jr nz,odb_multi
@@ -308,7 +330,7 @@ odb_loop:
         ld bc,15
         add hl,bc
         ld a,(hl)
-        or a
+        and 1
         jr z,odb_next
 odb_delete_entry:
         ld a,(SO_I)
@@ -323,6 +345,7 @@ odb_delete_entry:
         jr nz,odb_next
         ld hl,s_edel
         call show_msg
+        ld ix,(ACTIVE)                  ; show_msg redesenha e altera IX
 odb_next:
         jr odb_loop
 odb_done_all:
@@ -350,6 +373,9 @@ op_rename:
         ld a,(ix+P_CNT)
         or a
         ret z
+        call cur_is_dir
+        ld hl,s_isdir
+        jp nz,show_msg
         ld hl,s_ren
         call input_line
         ret c
@@ -360,6 +386,8 @@ op_rename:
         ld de,NEWNAME
         call parse_name
         ld ix,(ACTIVE)
+        call panel_chdir
+        jp nz,show_dos_error
         call cur_entry
         ld a,(ix+P_DRV)
         ld de,FCB1
@@ -389,10 +417,10 @@ cs_l:
         jr nc,cs_done
         ld a,c
         call entry_addr
-        ld bc,15
-        add hl,bc
+        ld de,15                        ; BC guarda o contador do laco
+        add hl,de
         ld a,(hl)
-        or a
+        and 1
         jr z,cs_next
         ld a,1
         ret
@@ -416,9 +444,17 @@ op_copy:
         ld a,(CP_SRC)
         cp b
         jr nz,cp_go
+        call same_path                  ; mesma unidade: exige pastas diferentes
+        jr nz,cp_go
+        ld a,(OSTYPE)
+        cp OS_DOS2
         ld hl,s_same
+        jp c,show_msg
+        ld hl,s_samedir
         jp show_msg
-cp_go:  ld hl,s_copy
+cp_go:  call need_file
+        ret c
+        ld hl,s_copy
         call ask_yn
         ret nz
         call count_selected
@@ -440,6 +476,8 @@ cp_start:
         ld de,CPNAME
         ld bc,11
         ldir
+        call chdir_dst
+        jp nz,show_dos_error
         ld a,(CP_DST)
         ld hl,CPNAME
         ld de,FCB2
@@ -470,6 +508,8 @@ cp_new: ld a,(CP_DST)
         ld hl,CPNAME
         ld de,FCB1
         call fcb_set
+        call chdir_src
+        jp nz,show_dos_error
         ld de,FCB1
         ld c,F_OPEN
         call bdos
@@ -477,7 +517,9 @@ cp_new: ld a,(CP_DST)
         jr nz,cp_o1
         ld hl,s_eopen
         jp show_msg
-cp_o1:  ld de,FCB2
+cp_o1:  call chdir_dst
+        jp nz,show_dos_error
+        ld de,FCB2
         ld c,F_MAKE
         call bdos
         inc a
@@ -538,7 +580,7 @@ cp_next:
         ld bc,15
         add hl,bc
         ld a,(hl)
-        or a
+        and 1
         jr z,cp_next
         jp cp_start
 cp_done:
@@ -569,6 +611,14 @@ set_rnd:
         ld (FCB2+FCB_RND+2),hl
         ret
 
+; Torna atual a pasta de origem (painel ativo) ou de destino (o outro).
+chdir_src:
+        ld ix,(ACTIVE)
+        jp panel_chdir
+chdir_dst:
+        call other_panel
+        jp panel_chdir
+
 ; --- 2: visualizar (texto ou hexadecimal, 23 linhas por pagina) ------------
 op_view:
         ld ix,(ACTIVE)
@@ -576,6 +626,19 @@ op_view:
         or a
         ret z
         call view_entry
+        push hl
+        ld de,ENT_MARK
+        add hl,de
+        ld a,(hl)
+        and ENT_DIR
+        ld hl,s_isdir
+        jr z,vw_file
+        pop de
+        jp show_msg
+vw_file:
+        call panel_chdir
+        pop hl
+        jp nz,show_dos_error
         ld a,(ix+P_DRV)
         ld de,FCB1
         call fcb_set
@@ -738,7 +801,7 @@ view_entry:
         ld de,15
         add hl,de
         ld a,(hl)
-        or a
+        and 1
         jp nz,cur_entry
         ld b,0
 ve_loop:
@@ -749,7 +812,7 @@ ve_loop:
         ld de,15
         add hl,de
         ld a,(hl)
-        or a
+        and 1
         jr nz,ve_found
         inc b
         jr ve_loop

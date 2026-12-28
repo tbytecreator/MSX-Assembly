@@ -7,7 +7,7 @@ cleanup() {
     rm -f "$tmp/diskA/MSXDOS.SYS" "$tmp/diskA/COMMAND.COM" "$tmp/diskA/TBC.COM" \
         "$tmp/diskA/AUTOEXEC.BAT" "$tmp/diskB/A.TXT" "$tmp/diskB/B.TXT" \
         "$tmp/diskB/C.TXT" "$tmp/diskB/D.TXT" "$tmp/diskB/E.TXT" \
-        "$tmp/result-sort.txt"
+        "$tmp/diskA/a.txt" "$tmp/diskA/d.txt" "$tmp/result-sort.txt"
     rmdir "$tmp/diskA" "$tmp/diskB" "$tmp"
 }
 trap cleanup EXIT

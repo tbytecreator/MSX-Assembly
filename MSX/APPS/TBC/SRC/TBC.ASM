@@ -1,5 +1,5 @@
 ; ===========================================================================
-; TBC - Tbyte Commander para MSX 1 e posteriores (MSX-DOS 1)
+; TBC - Tbyte Commander para MSX 1 e posteriores (MSX-DOS 1, 2 e Nextor)
 ; Clone de gerenciador de arquivos em dois paineis (estilo Norton Commander)
 ;
 ; Compilar:  pasmo -I SRC SRC/TBC.ASM .dist/TBC.COM
@@ -28,6 +28,7 @@ mem_ok:
         ld (hl),0
         ldir
         call drive_config
+        call detect_os
 
         ; Detecta a versao na ROM principal, que nao esta mapeada no DOS.
         ld a,(EXPTBL)
@@ -87,8 +88,13 @@ video_pagesize:
         ld (hl),K_QUIT
         inc hl
         ld (hl),0
-        ld hl,FNKSTR
         ld b,6
+        ld a,(OSTYPE)
+        cp OS_DOS2
+        jr c,fk_start
+        inc b                   ; F7 = MkDir
+fk_start:
+        ld hl,FNKSTR
         ld a,'1'
 fk_l:   ld (hl),a
         inc hl
@@ -110,6 +116,14 @@ fk_l:   ld (hl),a
         ld (PAN0+P_ENT),hl
         ld hl,ENT1
         ld (PAN1+P_ENT),hl
+        ld hl,PATH0
+        ld (PAN0+P_PATH),hl
+        ld hl,PATH1
+        ld (PAN1+P_PATH),hl
+        ld ix,PAN0
+        call panel_getcd
+        ld ix,PAN1
+        call panel_getcd
         ld hl,PAN0
         ld (ACTIVE),hl
 
@@ -148,6 +162,8 @@ main_loop:
         jp z,key_f8
         cp '6'
         jp z,key_f6_sort
+        cp K_MKDIR
+        jp z,key_f7
         cp K_SPACE
         jp z,key_space
         cp K_ENTER
@@ -178,7 +194,7 @@ key_end:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
         or a
-        jr z,main_loop
+        jp z,main_loop
         dec a
 set_cur:
         ld (ix+P_CUR),a
@@ -210,6 +226,8 @@ key_f4:
 key_f6_sort:
         call op_sort
         jp main_loop
+key_f7: call op_mkdir
+        jp main_loop
 key_space:
         call op_select
         jp main_loop
@@ -221,6 +239,7 @@ key_f8: call op_delete
 
 ; --- Saida: restaura a linha de teclas de funcao e limpa a tela --------------
 quit:
+        call leave_dirs
         call restore_keys
         ld e,0Ch                        ; CLS
         ld c,02h
@@ -253,6 +272,7 @@ restore_console:
         include "UI.INC"
         include "DIR.INC"
         include "OPS.INC"
+        include "DOS2.INC"
         include "DATA.INC"
 
         end start

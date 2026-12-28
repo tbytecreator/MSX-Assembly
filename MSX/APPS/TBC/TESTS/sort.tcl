@@ -90,5 +90,22 @@ after time 15 {
         {type "1"}
         {type "1"}
         {order "order kept after reread" {C A D E B}}
+        {type "\x1f"}
+        {type " "}
+        {type "\x1f"}
+        {type " "}
+        {type "3"}
+        {type "y"}
+        {}
+        {}
+        {type " "}
+        {type "\x1e"}
+        {type " "}
+        {type "5"}
+        {type "y"}
+        {}
+        {}
+        {order "marked files deleted" {C E B {} {}}}
+        {order "marked files copied" {A AUTOEXEC COMMAND D MSXDOS} 20}
     }
 }

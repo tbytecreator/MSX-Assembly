@@ -1,0 +1,265 @@
+set base $::env(TBC_TEST_DIR)
+set system $::env(TBC_SYSTEM)
+set width $::env(TBC_WIDTH)
+set panel_width [expr {$width / 2}]
+set output [open "$base/result-$system.txt" w]
+set errors {}
+set throttle off
+
+proc bytes {row x len} {
+    global width
+    binary scan [debug read_block VRAM [expr {$row * $width + $x}] $len] cu* result
+    return $result
+}
+
+proc text {row x len} {
+    set result {}
+    foreach byte [bytes $row $x $len] {append result [format %c [expr {$byte & 127}]]}
+    return $result
+}
+
+# Primeiras linhas do painel: NOME.EXT, "/" em diretorios e "*" na marca
+proc panel {x count} {
+    global panel_width
+    set result {}
+    for {set row 3} {$row < 3 + $count} {incr row} {
+        set name [string trim [text $row [expr {$x + 1}] 8]]
+        set ext [string trim [text $row [expr {$x + 10}] 3]]
+        if {$ext ne ""} {append name ".$ext"}
+        if {[text $row [expr {$x + $panel_width - 6}] 5] eq "<DIR>"} {append name "/"}
+        append name [string trim [text $row [expr {$x + 13}] 1]]
+        lappend result $name
+    }
+    return $result
+}
+
+proc cursor {x} {
+    for {set row 3} {$row < 20} {incr row} {
+        if {[lindex [bytes $row [expr {$x + 1}] 1] 0] >= 128} {
+            return [lindex [panel $x [expr {$row - 2}]] end]
+        }
+    }
+    return ""
+}
+
+proc right {} {
+    global panel_width
+    return $panel_width
+}
+
+proc path {x} {
+    global panel_width
+    return [string trim [text 2 [expr {$x + 1}] [expr {$panel_width - 2}]]]
+}
+
+proc screen {} {
+    set result {}
+    for {set row 0} {$row < 24} {incr row} {
+        global width
+        append result [text $row 0 $width] "\n"
+    }
+    return $result
+}
+
+proc check {label actual expected} {
+    global errors
+    if {$actual ne $expected} {
+        lappend errors "$label: expected '$expected', got '$actual'"
+    }
+}
+
+proc shows {label wanted} {
+    global errors
+    if {[string first $wanted [screen]] < 0} {
+        lappend errors "$label: '$wanted' not on screen:\n[screen]"
+    }
+}
+
+# F7 = SHIFT+F2 (linha 6 da matriz: bit 0 = SHIFT, bit 6 = F2)
+proc press_f7 {} {
+    keymatrixdown 6 0x41
+    after time 0.3 {keymatrixup 6 0x41}
+}
+
+proc finish {} {
+    global output errors system
+    foreach error $errors {puts $output $error}
+    puts $output [expr {[llength $errors] ? "$system actual=failed" : "$system actual=ok"}]
+    close $output
+    quit
+}
+
+proc run {steps} {
+    if {![llength $steps]} {
+        finish
+        return
+    }
+    if {[catch {uplevel #0 [lindex $steps 0]} message]} {
+        global errors
+        lappend errors "tcl: $message"
+        finish
+        return
+    }
+    # o acesso ao disco descarta teclas: espera folgada entre os passos
+    after time 8 [list run [lrange $steps 1 end]]
+}
+
+set system_name [expr {$system eq "nextor" ? "Nextor" : "DOS2"}]
+set keybar [expr {$width == 40 ? "6Sort7MkDir10Quit" : "6Sort 7MkDir 10Quit"}]
+
+# O DOS 2 em MSX sem relogio pergunta a data antes do AUTOEXEC.BAT.
+after time 20 {
+    if {[string first "Enter date" [screen]] >= 0} {type "\r"}
+}
+
+after time 40 {
+    run {
+        {check "header" [text 0 0 [string length "\[TByteCreator Commander\] $system_name"]] "\[TByteCreator Commander\] $system_name"}
+        {shows "keybar" $keybar}
+        {check "folders first" [panel 0 2] {SUB/ A.TXT}}
+        {check "root has no path" [path 0] ""}
+        {shows "folders not counted" "5 files"}
+        {press_f7}
+        {shows "F7 dialog" "Dir name: "}
+        {type "new\r"}
+        {check "created" [panel 0 3] {NEW/ SUB/ A.TXT}}
+        {check "cursor on new folder" [cursor 0] NEW/}
+        {check "other panel reread" [panel [right] 3] {NEW/ SUB/ A.TXT}}
+        {type "6"}
+        {type "n"}
+        {check "reversed, folders first" [panel 0 3] {SUB/ NEW/ TBC.COM}}
+        {type "6"}
+        {type "n"}
+        {type "\x1f"}
+        {type "\r"}
+        {type "6"}
+        {type "n"}
+        {check "reversed, parent first" [panel 0 3] {../ C.TXT BIG.BIN}}
+        {type "6"}
+        {type "n"}
+        {type "\r"}
+        {check "back from sort" [cursor 0] SUB/}
+        {type "\x0b"}
+        {type "7"}
+        {type "new\r"}
+        {shows "duplicate folder" "exists"}
+        {type " "}
+        {type "7"}
+        {type "a.txt\r"}
+        {shows "name of a file" "exists"}
+        {type " "}
+        {type "7"}
+        {type "x:y\r"}
+        {shows "path rejected" "Invalid name."}
+        {type " "}
+        {type "7"}
+        {type "\x1b"}
+        {check "cancel" [panel 0 3] {NEW/ SUB/ A.TXT}}
+        {type "\r"}
+        {check "empty folder" [panel 0 2] {../ {}}}
+        {check "path" [path 0] "\\NEW"}
+        {shows "no files" "0 files"}
+        {type "\r"}
+        {check "back to root" [path 0] ""}
+        {check "cursor returns" [cursor 0] NEW/}
+        {type "\x1f"}
+        {type "\r"}
+        {check "sub" [panel 0 4] {../ BIG.BIN C.TXT {}}}
+        {check "sub path" [path 0] "\\SUB"}
+        {check "other panel stays" [path [right]] ""}
+        {type " "}
+        {check "parent not markable" [panel 0 1] {../}}
+        {type "5"}
+        {shows "delete parent refused" "Not available for folders."}
+        {type " "}
+        {type "4"}
+        {shows "rename parent refused" "Not available for folders."}
+        {type " "}
+        {type "2"}
+        {shows "view parent refused" "Not available for folders."}
+        {type " "}
+        {type "\x1f"}
+        {type "\x1f"}
+        {type "4"}
+        {type "d.txt\r"}
+        {check "renamed" [panel 0 3] {../ BIG.BIN D.TXT}}
+        {type "\x1f"}
+        {type "\x1f"}
+        {type "2"}
+        {shows "view inside folder" "ccc"}
+        {type "\x1b"}
+        {type "\x0b"}
+        {type "\x1f"}
+        {type "3"}
+        {type "y"}
+        {}
+        {check "copied to root" [lsearch -inline [panel [right] 8] BIG.BIN] BIG.BIN}
+        {type "3"}
+        {type "y"}
+        {shows "overwrite asked" "Overwrite?"}
+        {type "y"}
+        {}
+        {type " "}
+        {type "\x1f"}
+        {type " "}
+        {check "marked" [panel 0 3] {../ BIG.BIN* D.TXT*}}
+        {type "\t"}
+        {type "\x1f"}
+        {type "\r"}
+        {check "both in sub" [path [right]] "\\SUB"}
+        {type "\t"}
+        {type "3"}
+        {shows "same folder" "Both panels show the same folder."}
+        {type " "}
+        {type "\t"}
+        {type "\x0b"}
+        {type "\r"}
+        {check "right back at root" [path [right]] ""}
+        {type "\t"}
+        {check "marks kept" [panel 0 3] {../ BIG.BIN* D.TXT*}}
+        {type "3"}
+        {type "y"}
+        {shows "marked: overwrite asked" "Overwrite?"}
+        {type "y"}
+        {}
+        {}
+        {check "marked copied to root" [lsearch -inline [panel [right] 10] D.TXT] D.TXT}
+        {check "source kept" [panel 0 3] {../ BIG.BIN D.TXT}}
+        {type "\x0b"}
+        {type "\x1f"}
+        {type " "}
+        {type "\x1f"}
+        {type " "}
+        {check "marked for delete" [panel 0 3] {../ BIG.BIN* D.TXT*}}
+        {type "5"}
+        {type "y"}
+        {}
+        {check "deleted in folder only" [panel 0 2] {../ {}}}
+        {check "root copy kept" [lsearch -inline [panel [right] 10] BIG.BIN] BIG.BIN}
+        {type "\x0b"}
+        {type "\r"}
+        {check "cursor back on sub" [cursor 0] SUB/}
+        {type "\t"}
+        {type "\x0b"}
+        {type "\r"}
+        {type "\t"}
+        {type "3"}
+        {shows "copy folder refused" "Not available for folders."}
+        {type " "}
+        {type "\x0b"}
+        {type "7"}
+        {type "longname\r"}
+        {type "\r"}
+        {type "7"}
+        {type "another1\r"}
+        {type "\r"}
+        {type "7"}
+        {type "deepest\r"}
+        {type "\r"}
+        {check "long path" [path 0] [expr {$width == 40 ? "<\\ANOTHER1\\DEEPEST" : "\\LONGNAME\\ANOTHER1\\DEEPEST"}]}
+        {type "%"}
+        {}
+        {type "cd\r"}
+        {shows "shell stays in active folder" "A:\\LONGNAME\\ANOTHER1\\DEEPEST"}
+    }
+}

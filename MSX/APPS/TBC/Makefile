@@ -15,11 +15,16 @@ test: all
 	bash TESTS/view.sh
 	bash TESTS/exec.sh
 	bash TESTS/sort.sh
+	bash TESTS/dos2.sh
 
 test-view: all
 	bash TESTS/view.sh
 
+# MSX-DOS 2 e Nextor: veja as variaveis no inicio de TESTS/dos2.sh.
+test-dos2: all
+	bash TESTS/dos2.sh
+
 clean:
 	rm -f $(OUT)/TBC.COM $(OUT)/TBC.sym
 
-.PHONY: all run test test-view clean
+.PHONY: all run test test-view test-dos2 clean

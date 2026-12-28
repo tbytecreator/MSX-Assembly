@@ -2,7 +2,7 @@
 
 TBC (Tbyte Commander) é um gerenciador de arquivos em dois painéis, inspirado no
 [Norton Commander](https://en.wikipedia.org/wiki/Norton_Commander), para **MSX 1 ou superior**
-rodando **MSX-DOS 1**. Escrito em Assembly Z80, compilado com
+rodando **MSX-DOS 1, MSX-DOS 2 ou Nextor**. Escrito em Assembly Z80, compilado com
 [PASMO](https://pasmo.speccy.org/).
 
 ## Compilação
@@ -24,6 +24,19 @@ exercita o visualizador em 40 e 80 colunas: seleção, hexadecimal/ASCII,
 paginação e modo texto. Os discos de teste são temporários e não alteram
 `DOS/A` nem `DOS/B`. Use `make test-view` para executar apenas os testes
 do visualizador.
+
+`make test-dos2` (também chamado por `make test`) exercita MkDir, navegação e
+operações em subpastas. Como os arquivos de sistema não são distribuídos,
+informe onde estão; sem as variáveis, o teste é pulado:
+
+```sh
+TBC_DOS2_DIR=/pasta/com/dos2 TBC_NEXTOR_DIR=/pasta/com/nextor make test-dos2
+```
+
+- `TBC_DOS2_DIR` (`MSXDOS2.SYS` e `COMMAND2.COM`): turbo R, 80 colunas.
+- `TBC_NEXTOR_DIR` (`NEXTOR.SYS` e `COMMAND2.COM`): MSX 1, 40 colunas, com um
+  HD FAT16 criado por `sfdisk` e `mtools`. Requer uma extensão do openMSX com
+  o kernel Nextor, indicada por `TBC_NEXTOR_EXT` (padrão: `nextor-ide`).
 
 ## Execução no openMSX Flatpak
 
@@ -71,6 +84,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/UI.INC`    | Painéis, barra de teclas e diálogos modais                          |
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
 | `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
+| `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios e MkDir (DOS 2 e Nextor)         |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
 | `make80.sh`     | Mesmo fluxo no openMSX com MSX turbo R                              |
@@ -82,7 +96,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 ### Alvo
 
 - MSX 1 ou superior, 64 KB de RAM, MSX-DOS 1 (BDOS clássico estilo CP/M,
-  FCB, **sem subdiretórios**).
+  FCB, sem subdiretórios), MSX-DOS 2 ou Nextor (subdiretórios).
 - Tela: SCREEN 0, 40x24 em MSX 1 e 80x24 em MSX 2 ou superior. A versão é
   lida da ROM principal via `RDSLT`; `LINL40` define a largura antes de
   `INITXT` (chamada com `CALSLT`). Cores branco sobre azul escuro.
@@ -104,10 +118,10 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 ```ascii
 col 0..19 ou 0..39    painel esquerdo
 col 20..39 ou 40..79  painel direito
-linha 0               nome do programa à esquerda e RAM livre à direita
+linha 0               nome do programa e sistema à esquerda, RAM livre à direita
 linha 1               borda superior: ordem à esquerda e unidade à direita (invertida se painel ativo)
-linha 2               em branco, entre o cabeçalho do painel e a lista
-linhas 3-19           17 arquivos (NOME.EXT, tamanho em KB e, em 80 colunas, data)
+linha 2               caminho da pasta (vazia na raiz)
+linhas 3-19           17 entradas (NOME.EXT, tamanho em KB ou <DIR> e, em 80 colunas, data)
 linha 20              separador
 linha 21              "N files LIVRE K"
 linha 22              borda inferior
@@ -115,7 +129,7 @@ linha 23              barra de teclas ou instruções do visualizador
 ```
 
 O cabeçalho mostra a RAM livre da TPA em KB inteiros, calculada a partir do
-topo em `0006h` menos `RAM_END` (`A500h`). O valor é alinhado à direita,
+topo em `0006h` menos `RAM_END` (`A600h`). O valor é alinhado à direita,
 separado do título por espaços, e não inclui a área reservada pelo TBC, a
 memória do MSX-DOS ou a VRAM.
 
@@ -123,22 +137,23 @@ memória do MSX-DOS ou a VRAM.
 
 Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 `S5` na barra indica Shift+5 (caractere `%` no teclado MSX).
-F1–F6 também funcionam: ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
-reprograma F1–F6 para gerar `1`–`6` e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
+F1–F6 também funcionam (e F7 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
+reprograma F1–F6 para gerar `1`–`6` (F7 para `7`) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
 | Tecla               | Ação                                                          |
 |---------------------|---------------------------------------------------------------|
 | ↑ / ↓               | move cursor                                                   |
 | HOME / SHIFT+HOME   | primeiro / último arquivo                                     |
 | TAB, ← , →          | alterna painel ativo                                          |
-| ENTER               | executa `.COM`, `.BAT` ou `.EXE` sob o cursor                 |
+| ENTER               | entra na pasta ou executa `.COM`, `.BAT` ou `.EXE`            |
 | ESPAÇO              | seleciona/desmarca o arquivo sob o cursor                     |
 | 1                   | próxima unidade no painel ativo                               |
 | 2                   | visualizar texto ou hexadecimal (SPACE/BS paginam, ESC fecha) |
-| 3                   | copiar selecionados para a unidade do outro painel            |
+| 3                   | copiar selecionados para a pasta do outro painel              |
 | 4                   | renomear                                                      |
 | 5                   | apagar arquivos selecionados                                  |
 | 6                   | ordenar o painel ativo: N nome, D data, S tamanho             |
+| 7                   | criar pasta (DOS 2 e Nextor)                                  |
 | Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
@@ -158,18 +173,36 @@ os bytes em hexadecimal no centro e o ASCII à direita; há 8 bytes por linha
 em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 é somente leitura e não avança para uma página vazia depois do fim do arquivo.
 
+### Sistema e subdiretórios
+
+- `detect_os` chama `_DOSVER` (`6Fh`) com os valores mágicos do Nextor
+  (`B=5Ah`, `HL=1234h`, `DE=ABCDh`, `IX=0`): `B<2` é DOS 1, `IXh=1` é Nextor e
+  o restante é DOS 2. O resultado fica em `OSTYPE`. O Nextor em modo DOS 1 é
+  tratado como DOS 1.
+- No DOS 2/Nextor a listagem usa `_FFIRST`/`_FNEXT` (`40h`/`41h`), pois as
+  funções FCB não devolvem diretórios. `.` é descartado.
+- Visualizar, copiar, renomear e apagar continuam usando FCB, que atua no
+  diretório atual de cada unidade. Cada painel guarda o seu caminho
+  (`PATH0`/`PATH1`) e **é preciso chamar `panel_chdir` antes de qualquer
+  operação**, principalmente quando os dois painéis usam a mesma unidade.
+- `MkDir` usa `_CREATE` (`44h`) com o atributo de diretório, que não apaga
+  arquivos existentes; erros são traduzidos por `_EXPLAIN` (`66h`).
+- Ao sair, `leave_dirs` deixa cada unidade na pasta do seu painel.
+
 ### Dados
 
 - Cada painel (`P_*` em `DEFS.INC`): unidade, contagem, cursor, topo, coluna,
-  ponteiro da tabela e espaço livre.
+  ponteiro da tabela, espaço livre, ordem e ponteiro do caminho.
 - Tabela de entradas: até 128 × 18 bytes (`ENT_SZ`: nome 11, tamanho 4, marca
-  de seleção 1, data DOS 2), ordenada por inserção após a leitura conforme
+  1, data DOS 2), ordenada por inserção após a leitura conforme
   `P_SORT` do painel (`SORT_NAME`, `SORT_DATE` ou `SORT_SIZE`, mais
-  `SORT_REV` se invertido); empates são decididos pelo nome.
+  `SORT_REV` se invertido); empates são decididos pelo nome. Na marca, o bit 0
+  indica seleção e o bit 1 (`ENT_DIR`) indica diretório; `..` vem primeiro e
+  os diretórios antes dos arquivos.
   `entry_addr` multiplica o índice por `ENT_SZ` e precisa acompanhar qualquer
   mudança nesse valor.
-- Listagem: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS `1Bh`
-  (assume setor de 512 bytes).
+- Listagem no DOS 1: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS
+  `1Bh` (assume setor de 512 bytes).
 - Cópia: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
   bytes) com posição de 32 bits mantida em `CP_POS`; preserva o tamanho exato.
 - Execução: o COMMAND.COM 1.11 do MSX-DOS 1 fica na página indicada pelo byte
@@ -190,13 +223,15 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 ## Mapa de memória
 
 ```ascii
-0100h        código (≈2,9 KB)
-8000h-80FFh  variáveis, painéis, FCBs, DMA, buffers pequenos (ver DEFS.INC)
+0100h        código (≈6,4 KB)
+8000h-80FFh  variáveis, painéis, FCBs, DMA/FIB, buffers pequenos (ver DEFS.INC)
 8200h/8B00h  tabelas de entradas dos painéis (2,25 KB cada)
 9400h        buffer de cópia/visualização (4 KB)
+A400h        cópia das teclas de função
+A500h        caminhos dos painéis e buffer de caminho/erro
 ```
 
-O programa verifica no início se a TPA chega a `RAM_END` (A500h).
+O programa verifica no início se a TPA chega a `RAM_END` (A600h).
 
 ## Estado e limitações conhecidas
 
@@ -210,10 +245,14 @@ O programa verifica no início se a TPA chega a `RAM_END` (A500h).
   resultava em `0K`); corrigido e verificado no openMSX (COMMAND.COM 7K,
   MSXDOS.SYS 3K, TBC.COM 3K).
 - Ainda a verificar: `CALSLT` em `001Ch` e o retorno de `1Bh` (espaço livre).
-- Sem subdiretórios (limitação do MSX-DOS 1). Erros de disco (ex.: sem disco)
+- Subdiretórios somente no DOS 2/Nextor. Erros de disco (ex.: sem disco)
   exibem o prompt padrão do DOS por cima da tela.
-- Sem seleção múltipla; máximo de 128 arquivos por unidade.
+- ENTER executa programas somente no DOS 1: `find_shell` depende do
+  COMMAND.COM 1.11.
+- Pastas não podem ser copiadas, renomeadas nem apagadas.
+- Máximo de 128 entradas por pasta.
 
 ## Roadmap
 
-1. Suporte a MSX-DOS 2 (subdiretórios, FIB) em build separado.
+1. Executar programas no MSX-DOS 2 e Nextor.
+2. Apagar e renomear pastas.

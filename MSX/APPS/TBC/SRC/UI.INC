@@ -64,6 +64,20 @@ draw_header:
         call gotoxy
         ld hl,s_header
         call vputs
+        ld a,' '
+        call vputc
+        ld a,(OSTYPE)
+        ld b,a
+        ld hl,s_osnames
+        jr hd_next
+hd_skip:
+        ld a,(hl)
+        inc hl
+        or a
+        jr nz,hd_skip
+hd_next:
+        djnz hd_skip
+        call vputs
         ; KB livres entre a area reservada e o topo da TPA.
         ld hl,(0006h)
         ld de,RAM_END
@@ -125,8 +139,46 @@ draw_panel:
         call draw_title
         ld d,PAN_ROW0-1
         call draw_gap
+        call draw_path
         call draw_rows
         jp draw_info
+
+; Caminho da pasta na linha em branco (vazia na raiz). Se nao couber, mostra o
+; final precedido de '<'.
+draw_path:
+        ld l,(ix+P_PATH)
+        ld h,(ix+P_PATH+1)
+        ld a,(hl)
+        or a
+        ret z
+        push hl
+        ld b,0
+pt_len: ld a,(hl)
+        or a
+        jr z,pt_end
+        inc hl
+        inc b
+        jr pt_len
+pt_end: ld d,PAN_ROW0-1
+        ld e,(ix+P_X)
+        inc e
+        call gotoxy                     ; altera HL
+        pop hl
+        ld a,(PANWIDTH)
+        sub 3                           ; bordas e o caractere inicial
+        ld c,a
+        ld a,b
+        sub c                           ; excesso
+        ld e,K_BSLASH
+        jr c,pt_out
+        jr z,pt_out
+        ld c,a
+        ld b,0
+        add hl,bc
+        ld e,'<'
+pt_out: ld a,e
+        call vputc
+        jp vputs
 
 ; D = linha: somente as bordas laterais
 draw_gap:
@@ -268,7 +320,7 @@ pe3:    ld a,(hl)
         ld hl,ENT_MARK
         add hl,de
         ld a,(hl)
-        or a
+        and 1
         ld a,'*'
         jr nz,pe_mark
         ld a,' '
@@ -293,6 +345,11 @@ pe_mark:
         ld b,6
         call vfill
 pe_size:
+        ld hl,ENT_MARK
+        add hl,de
+        bit 1,(hl)                      ; ENT_DIR
+        ld hl,s_dirtag
+        jp nz,vputs
         ld hl,ENT_SIZE
         add hl,de
         ; tamanho em KB = (tam + 1023) >> 10
@@ -394,8 +451,7 @@ draw_info:
         inc a
         ld e,a
         call gotoxy
-        ld l,(ix+P_CNT)
-        ld h,0
+        call count_files
         call print_dec
         ld hl,s_files
         call vputs
@@ -404,6 +460,29 @@ draw_info:
         call print_dec
         ld a,'K'
         jp vputc
+
+; IX = painel. HL = quantidade de entradas que nao sao diretorios.
+count_files:
+        ld l,(ix+P_ENT)
+        ld h,(ix+P_ENT+1)
+        ld de,ENT_MARK
+        add hl,de
+        ld de,ENT_SZ
+        ld c,0
+        ld a,(ix+P_CNT)
+        or a
+        jr z,cf_done
+        ld b,a
+cf_l:   bit 1,(hl)                      ; ENT_DIR
+        jr nz,cf_skip
+        inc c
+cf_skip:
+        add hl,de
+        djnz cf_l
+cf_done:
+        ld l,c
+        ld h,0
+        ret
 
 ; A = indice -> HL = endereco da entrada no painel IX
 entry_addr:
@@ -456,7 +535,18 @@ draw_keybar:
         ld e,0
         call gotoxy
         ld hl,keybar
-kb_l:   ld a,(hl)
+kb_l:   ld a,(OSTYPE)
+        cp OS_DOS2
+        jr nc,kb_item
+        push hl                         ; DOS 1: salta o item MkDir
+        ld de,keybar_mkdir
+        or a
+        sbc hl,de
+        pop hl
+        jr nz,kb_item
+        ld hl,keybar_quit
+kb_item:
+        ld a,(hl)
         inc a
         ret z
         xor a
@@ -467,6 +557,14 @@ kb_l:   ld a,(hl)
         call vputs
         xor a
         ld (INV),a
+        ; em 40 colunas, com MkDir, nao ha espaco para separar os itens
+        ld a,(OSTYPE)
+        cp OS_DOS2
+        jr c,kb_space
+        ld a,(SCRWIDTH)
+        cp 40
+        jr z,kb_l
+kb_space:
         ld a,' '
         call vputc
         jr kb_l

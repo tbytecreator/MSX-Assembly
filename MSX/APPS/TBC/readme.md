@@ -1,13 +1,15 @@
 # TBC - TByteCreator Commander: Manual de Uso
 
 TBC é um gerenciador de arquivos de dois painéis, inspirado no Norton
-Commander, para **MSX 1 ou superior com MSX-DOS 1**.
+Commander, para **MSX 1 ou superior com MSX-DOS 1, MSX-DOS 2 ou Nextor**.
 
 ## Requisitos
 
 - MSX com MSX-DOS 1 (ou superior) e pelo menos uma unidade de disco.
+- Subdiretórios (navegação e MkDir) exigem MSX-DOS 2 ou Nextor.
 - Para usar as operações entre unidades (copiar), duas unidades de disco ou
-  duas unidades lógicas.
+  duas unidades lógicas. No DOS 2 e no Nextor também é possível copiar entre
+  pastas diferentes da mesma unidade.
 - O TBC seleciona automaticamente 80 colunas em MSX 2 e superiores, ou
   40 colunas em MSX 1. A detecção usa a versão informada pela BIOS; expansões
   de vídeo de 80 colunas para MSX 1 não são detectadas.
@@ -36,7 +38,7 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ## A tela
 
 ```ascii
-[TByteCreator Commander]        RAM: 12K
+[TByteCreator Commander] DOS1   RAM: 12K
 ┌ Name A-Z ──── A: ┐┌ Name A-Z ──── B: ┐
 │                  ││                  │
 │AUTOEXEC.BAT    1K││TESTE1  .TXT    1K│
@@ -48,30 +50,56 @@ vira a unidade A: e `DOS/B` a unidade B:.
 1Drv 2View 3Copy 4Ren 5Del 6Sort 10Quit
 ```
 
+No MSX-DOS 2 e no Nextor, as pastas aparecem primeiro, com `<DIR>` no lugar
+do tamanho, e a barra ganha a tecla 7:
+
+```ascii
+[TByteCreator Commander] Nextor RAM: 12K
+┌ Name A-Z ──── A: ┐┌ Name A-Z ──── A: ┐
+│\JOGOS            ││                  │
+│..           <DIR>││JOGOS        <DIR>│
+│SAVES        <DIR>││AUTOEXEC.BAT    1K│
+│NEMESIS .ROM  128K││...               │
+├──────────────────┤├──────────────────┤
+│1 files 15276K    ││5 files 15276K    │
+└──────────────────┘└──────────────────┘
+1Drv2View3Copy4Ren5Del6Sort7MkDir10Quit
+```
+
 - Dois painéis lado a lado, cada um mostrando uma unidade.
 - Em 80 colunas, cada painel ocupa 40 colunas; em 40, ocupa 20.
-- O título fica na coluna inicial e a RAM livre fica alinhada à direita do
+- O título fica na coluna inicial, seguido do sistema detectado (`DOS1`,
+  `DOS2` ou `Nextor`), e a RAM livre fica alinhada à direita do
   cabeçalho, em KB inteiros. É a memória da TPA acima da área reservada pelo
   TBC; não inclui a RAM de vídeo nem a memória do MSX-DOS ou do TBC.
 - A borda superior de cada painel mostra, à esquerda, a ordem em uso
   (`Name A-Z`, `Name Z-A`, `Date New`, `Date Old`, `Size Max` ou `Size Min`)
   e, à direita, a unidade.
+- A linha abaixo da borda mostra o caminho da pasta (vazia na raiz). Se ele
+  não couber, aparece o final precedido de `<`.
 - A unidade do painel ativo aparece em vídeo inverso e a linha do cursor
   também é destacada.
 - Cada linha mostra o nome, a extensão e o tamanho em KB (arredondado para
   cima).
 - Em 80 colunas, a linha mostra também a data do arquivo (DD/MM/AA). É a data
   da última modificação: o MSX-DOS 1 não guarda a data de criação.
-- Na base de cada painel ficam a quantidade de arquivos e o espaço livre.
-- A última linha da tela é a barra de teclas.
+- Na base de cada painel ficam a quantidade de arquivos (sem contar as
+  pastas) e o espaço livre.
+- A última linha da tela é a barra de teclas. Em 40 colunas com MkDir, os
+  itens ficam sem espaço entre si para caberem na linha.
 
-Os arquivos são listados em ordem alfabética. O MSX-DOS 1 não tem
-subdiretórios, então cada painel mostra a raiz da unidade (até 128 arquivos).
+Os arquivos são listados em ordem alfabética. Cada painel mostra até 128
+entradas da pasta atual. O MSX-DOS 1 não tem subdiretórios, então nele o TBC
+mostra somente a raiz. O Nextor em modo MSX-DOS 1 é tratado como DOS 1.
+
+Ao iniciar, cada painel abre a pasta atual da sua unidade. Ao sair, cada
+unidade fica na pasta mostrada no seu painel (se os dois usam a mesma
+unidade, vale a do painel ativo).
 
 ## Teclas
 
-As ações usam as teclas **1** a **6** e a barra de espaço no teclado principal. As teclas
-**F1** a **F6** funcionam do mesmo jeito.
+As ações usam as teclas **1** a **7** e a barra de espaço no teclado principal. As teclas
+**F1** a **F7** funcionam do mesmo jeito.
 
 | Tecla                  | Função                                                       |
 |------------------------|--------------------------------------------------------------|
@@ -79,25 +107,33 @@ As ações usam as teclas **1** a **6** e a barra de espaço no teclado principa
 | HOME                   | vai ao primeiro arquivo                                      |
 | SHIFT+HOME             | vai ao último arquivo                                        |
 | TAB, ← ou →            | alterna o painel ativo                                       |
-| **ENTER**              | executa o arquivo `.COM`, `.BAT` ou `.EXE` sob o cursor      |
+| **ENTER**              | entra na pasta ou executa o `.COM`, `.BAT` ou `.EXE`         |
 | **ESPAÇO**             | seleciona/desmarca o arquivo sob o cursor                    |
 | **1** / F1             | troca a unidade do painel ativo (próxima unidade disponível) |
 | **2** / F2             | visualiza o arquivo marcado ou sob o cursor                  |
-| **3** / F3             | copia o arquivo para a unidade do outro painel               |
+| **3** / F3             | copia o arquivo para a pasta do outro painel                 |
 | **4** / F4             | renomeia o arquivo                                           |
 | **5** / F5             | apaga o arquivo                                              |
-| **6** / F6             | escolhe a ordem do painel ativo: nome, data ou tamanho       |
+| **6** / Shift+F1       | escolhe a ordem do painel ativo: nome, data ou tamanho       |
+| **7** / Shift+F2       | cria uma pasta (somente DOS 2 e Nextor)                      |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
 
-### ENTER - Executar
+### ENTER - Entrar em pasta ou executar
 
-Executa somente o arquivo sob o cursor, mesmo se houver arquivos marcados.
+Sobre uma pasta, abre o seu conteúdo no painel ativo. A entrada `..` volta à
+pasta anterior, com o cursor na pasta de onde você saiu.
+
+Sobre um arquivo, executa somente o arquivo sob o cursor, mesmo se houver
+arquivos marcados.
 O nome e a unidade vêm do painel ativo; não é preciso trocar de unidade.
 O TBC restaura a tela e as teclas de função antes de entregar o controle ao
 MSX-DOS. Ao terminar o programa ou lote, volta ao prompt do MSX-DOS, não ao
 TBC. Para abrir o TBC novamente, digite `TBC`.
+
+**A execução funciona somente no MSX-DOS 1.** No DOS 2 e no Nextor, o TBC
+mostra `Cannot find MSX-DOS shell.`.
 
 `.COM` e `.EXE` são carregados como programas Z80, sem argumentos.
 `.EXE` não significa compatibilidade com executáveis MZ do MS-DOS/Windows.
@@ -136,9 +172,9 @@ espaços e agrupados em dois blocos. Cada página contém 23 linhas (184 ou
 
 ### 3 - Copiar
 
-Copia os arquivos selecionados do painel ativo para a unidade do **outro**
-painel, mantendo os nomes. Se não houver seleção, copia apenas o arquivo
-sob o cursor.
+Copia os arquivos selecionados do painel ativo para a unidade e pasta do
+**outro** painel, mantendo os nomes. Se não houver seleção, copia apenas o
+arquivo sob o cursor. Pastas não são copiadas.
 
 - Pressione **ESPAÇO** para marcar arquivos; arquivos marcados mostram `*`
   entre o nome e o tamanho.
@@ -148,7 +184,7 @@ sob o cursor.
 2. Confirme com **Y** (ou cancele com **N** / **ESC**).
 3. Se o arquivo já existir no destino, o TBC pergunta se deve sobrescrever.
 
-Se os dois painéis estiverem na mesma unidade, a cópia é recusada. Se o
+Se os dois painéis estiverem na mesma unidade e pasta, a cópia é recusada. Se o
 disco de destino encher, a cópia é abortada e o arquivo parcial é removido.
 Ao final, os painéis são relidos.
 
@@ -175,10 +211,21 @@ Abre uma caixa para escolher a ordem do painel ativo:
 | S     | tamanho  | maior primeiro            | menor primeiro            |
 
 ESC cancela. A data usada é a da última modificação, sem considerar a hora;
-arquivos com a mesma data ou o mesmo tamanho são ordenados pelo nome. Cada
+arquivos com a mesma data ou o mesmo tamanho são ordenados pelo nome. As
+pastas ficam sempre antes dos arquivos, e `..` sempre no topo. Cada
 painel mantém sua ordem até o programa ser encerrado, inclusive depois de
 copiar, apagar, renomear ou trocar de unidade. O cursor volta ao primeiro
 arquivo e as marcas de seleção acompanham os arquivos.
+
+### 7 - Criar pasta (DOS 2 e Nextor)
+
+Digite o nome da nova pasta (formato `NOME` ou `NOME.EXT`) e pressione
+**ENTER**; **ESC** cancela. A pasta é criada na pasta do painel ativo, e o
+cursor vai para ela. Caminhos (`\`, `/`) e letras de unidade (`:`) não são
+aceitos. Se o nome já existir, o TBC mostra a mensagem de erro do sistema e
+não altera nada.
+
+Copiar, visualizar, renomear e apagar não atuam sobre pastas.
 
 ### Shift+5 - Sair
 
@@ -189,7 +236,10 @@ MSX-DOS.
 
 | Mensagem                          | Significado                                                   |
 |-----------------------------------|---------------------------------------------------------------|
-| Both panels use the same drive.   | copiar exige unidades diferentes nos painéis                  |
+| Both panels use the same drive.   | no DOS 1, copiar exige unidades diferentes nos painéis        |
+| Both panels show the same folder. | no DOS 2/Nextor, origem e destino são a mesma pasta           |
+| Not available for folders.        | a operação não atua sobre pastas                              |
+| Invalid name.                     | o nome da pasta contém `\`, `/` ou `:`                        |
 | No other drive available.         | não há outra unidade disponível para trocar                   |
 | File exists. Overwrite?           | o destino já tem um arquivo com esse nome                     |
 | Cannot open file.                 | falha ao abrir o arquivo de origem                            |
@@ -203,7 +253,9 @@ MSX-DOS.
 
 ## Limitações
 
-- Sem subdiretórios (limitação do MSX-DOS 1).
-- Máximo de 128 arquivos por unidade.
+- Subdiretórios somente no MSX-DOS 2 e no Nextor (limitação do MSX-DOS 1).
+- Pastas ainda não podem ser copiadas, renomeadas nem apagadas pelo TBC.
+- Execução de programas (ENTER) somente no MSX-DOS 1.
+- Máximo de 128 entradas por pasta.
 - Erros de disco do próprio DOS (por exemplo, unidade sem disco) mostram o
   prompt padrão do MSX-DOS por cima da tela.

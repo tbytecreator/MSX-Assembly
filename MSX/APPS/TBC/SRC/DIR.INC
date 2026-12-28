@@ -1,5 +1,5 @@
 ; ===========================================================================
-; DIR.INC - Leitura e ordenacao de diretorios (MSX-DOS 1, sem subdiretorios)
+; DIR.INC - Leitura e ordenacao de diretorios
 ; ===========================================================================
 
 ; IX = painel. Le o diretorio da unidade do painel e zera o cursor.
@@ -10,6 +10,12 @@ read_dir:
         ld (ix+P_TOP),a
         ld (ix+P_FREE),a
         ld (ix+P_FREE+1),a
+        ld a,(OSTYPE)
+        cp OS_DOS2
+        jr c,rd_fcb
+        call read_fib
+        jr rd_done
+rd_fcb:
         ld hl,FCB1
         ld (hl),0
         ld de,FCB1+1
@@ -180,7 +186,35 @@ os_store:
 ; HL = entrada anterior, DE = entrada a inserir, IX = painel.
 ; C=1 se a anterior deve ficar depois. Preserva HL e DE.
 ; Empates de data ou tamanho sao decididos pelo nome.
+; ".." vem sempre primeiro e os diretorios antes dos arquivos.
 sort_after:
+        ld a,(de)
+        cp '.'
+        scf
+        ret z
+        ld a,(hl)
+        cp '.'
+        ret z
+        push hl
+        push de
+        ld bc,ENT_MARK
+        add hl,bc
+        ex de,hl
+        add hl,bc
+        ld a,(de)
+        xor (hl)
+        and ENT_DIR
+        jr z,sa_same_kind
+        ld a,(hl)                       ; so um deles e diretorio
+        and ENT_DIR
+        pop de
+        pop hl
+        ret z                           ; C=0: o diretorio ja esta antes
+        scf
+        ret
+sa_same_kind:
+        pop de
+        pop hl
         push hl
         push de
         ld a,(ix+P_SORT)
@@ -328,6 +362,7 @@ od_found:
         cp (ix+P_DRV)
         jr z,od_unavailable
         ld (ix+P_DRV),d
+        call panel_getcd
         call read_dir
         jp draw_panel
 od_unavailable:

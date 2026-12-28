@@ -26,6 +26,16 @@ s_execempty:defb "Cannot execute empty file.",0
 s_vwbar:    defb "SPACE/BS: page   ESC: close",0
 s_sort:     defb "Sort: N=Name D=Date S=Size",0
 s_cancel:   defb "ESC: cancel",0
+s_mkdir:    defb "Dir name: ",0
+s_isdir:    defb "Not available for folders.",0
+s_badname:  defb "Invalid name.",0
+s_samedir:  defb "Both panels show the same folder.",0
+s_dirtag:   defb "<DIR>",0
+s_allfiles: defb "*.*"
+s_empty:    defb 0
+s_parent:   defb "..         "          ; 11 bytes, como um nome de entrada
+; Um nome por sistema, na sequencia de OS_DOS1, OS_DOS2 e OS_NEXTOR
+s_osnames:  defb "DOS1",0,"DOS2",0,"Nextor",0
 ; Indicador de ordem: 8 caracteres cada, na sequencia criterio * 2 + invertido
 s_order:    defb "Name A-Z",0,"Name Z-A",0
             defb "Date New",0,"Date Old",0
@@ -47,5 +57,8 @@ keybar:     defb "1",0,"Drv",0
             defb "4",0,"Ren",0
             defb "5",0,"Del",0
             defb "6",0,"Sort",0
+keybar_mkdir:
+            defb "7",0,"MkDir",0
+keybar_quit:
             defb "10",0,"Quit",0
             defb 0FFh

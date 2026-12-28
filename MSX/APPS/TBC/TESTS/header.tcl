@@ -10,8 +10,8 @@ proc word {addr} {
 
 proc check_header {top} {
     global width
-    set title {[TByteCreator Commander]}
-    set kb [expr {($top - 0xA500) / 1024}]
+    set title {[TByteCreator Commander] DOS1}
+    set kb [expr {($top - 0xA600) / 1024}]
     set ram "RAM: ${kb}K"
     set gap [expr {$width - [string length $title] - [string length $ram]}]
     set expected "$title[string repeat " " $gap]$ram"
@@ -30,7 +30,7 @@ proc report {actual redraw} {
 
 after time 15 {
     set top [word 0x0006]
-    if {$top < 0xA500} {
+    if {$top < 0xA600} {
         report "invalid-tpa-$top-screen-[binary encode hex [debug read_block VRAM 0 $width]]-code-[binary encode hex [debug read_block memory 0x0100 16]]" skipped
     } else {
         if {[catch {check_header $top} error]} {
