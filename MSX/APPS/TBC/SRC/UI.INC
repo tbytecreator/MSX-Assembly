@@ -342,37 +342,8 @@ print_date:
         ld l,a
         ld h,0
         call print_2dig
-        ld a,' '
-        call vputc
         
         pop bc
-        
-        ; Extrai hora (bits 11-15 de C)
-        ld a,c
-        srl a
-        srl a
-        srl a
-        srl a
-        srl a
-        and 1Fh
-        ld l,a
-        ld h,0
-        call print_2dig
-        ld a,':'
-        call vputc
-        
-        ; Extrai minuto (bits 5-10 de C)
-        ld a,c
-        srl a
-        srl a
-        srl a
-        srl a
-        srl a
-        srl a
-        and 3Fh
-        ld l,a
-        ld h,0
-        call print_2dig
         ret
 
 ; Imprime HL como numero decimal com dois digitos (zero-padded)
