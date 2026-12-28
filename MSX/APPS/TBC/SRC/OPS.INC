@@ -79,9 +79,10 @@ op_select:
         ld a,(ix+P_CNT)
         or a
         ret z
-        call cur_is_dir
-        ret nz
         call cur_entry
+        ld a,(hl)
+        cp '.'                          ; ".."
+        ret z
         ld bc,15
         add hl,bc
         ld a,(hl)
@@ -281,15 +282,17 @@ fs_fail:
         scf
         ret
 
-; Sem selecao e com o cursor num diretorio nao ha arquivo para operar:
-; avisa e retorna C=1.
+; Para operacoes so sobre arquivos: recusa pastas marcadas ou, sem marcas, a
+; pasta sob o cursor. Avisa e retorna C=1.
 need_file:
+        call marked_dirs
+        jr nz,nf_dir
         call count_selected
         or a
         ret nz
         call cur_is_dir
         ret z
-        ld hl,s_isdir
+nf_dir: ld hl,s_isdir
         call show_msg
         scf
         ret
@@ -431,6 +434,70 @@ cs_done:
         xor a
         ret
 
+; NZ se ha alguma pasta marcada no painel ativo (que nao esta vazio).
+marked_dirs:
+        ld ix,(ACTIVE)
+        ld b,(ix+P_CNT)
+        ld c,0
+md_l:   ld a,c
+        call entry_addr
+        ld de,ENT_MARK
+        add hl,de
+        ld a,(hl)
+        cp ENT_DIR+1
+        jr z,md_yes
+        inc c
+        djnz md_l
+        xor a
+        ret
+md_yes: or a
+        ret
+
+; Itens a copiar: os marcados ou, sem marcas, o que esta sob o cursor.
+; SO_J = 1 se ha marcas; SO_I = indice do item. C=1 quando acabam.
+item_first:
+        call count_selected
+        ld (SO_J),a
+        or a
+        jr nz,if_marks
+        ld a,(ix+P_CUR)
+        ld (SO_I),a
+        ret
+if_marks:
+        ld a,0FFh
+        ld (SO_I),a
+item_next:
+        ld a,(SO_J)
+        or a
+        scf
+        ret z
+        ld ix,(ACTIVE)
+in_l:   ld a,(SO_I)
+        inc a
+        ld (SO_I),a
+        cp (ix+P_CNT)
+        ccf
+        ret c
+        call entry_addr
+        ld de,ENT_MARK
+        add hl,de
+        bit 0,(hl)
+        jr z,in_l
+        or a
+        ret
+
+; HL = entrada do item atual, IX = painel ativo. NZ se e uma pasta.
+item_is_dir:
+        ld ix,(ACTIVE)
+        ld a,(SO_I)
+        call entry_addr
+        push hl
+        ld de,ENT_MARK
+        add hl,de
+        bit 1,(hl)                      ; ENT_DIR
+        pop hl
+        ret
+
 op_copy:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
@@ -452,32 +519,44 @@ op_copy:
         jp c,show_msg
         ld hl,s_samedir
         jp show_msg
-cp_go:  call need_file
+cp_go:  call count_selected
+        or a
+        jr nz,cp_ask
+        call cur_entry
+        ld a,(hl)
+        cp '.'                          ; ".."
+        ld hl,s_isdir
+        jp z,show_msg
+cp_ask: call check_overlap
         ret c
         ld hl,s_copy
         call ask_yn
         ret nz
-        call count_selected
-        ld (SO_J),a
-        or a
-        jr nz,cp_multi
-        ld ix,(ACTIVE)
-        ld a,(ix+P_CUR)
-        ld (SO_I),a
-        jr cp_start
-cp_multi:
-        ld a,0FFh
-        ld (SO_I),a
-        jp cp_next
-cp_start:
-        ld ix,(ACTIVE)
-        ld a,(SO_I)
-        call entry_addr
+        call check_existing
+        ret nz
+        call item_first
+cp_item:
+        jr c,cp_done
+        call item_is_dir
+        jr nz,cp_dir
+        call copy_file
+        jr cp_after
+cp_dir: call copy_tree
+cp_after:
+        jr c,cp_done
+        call item_next
+        jr cp_item
+cp_done:
+        jp reload_all
+
+; Copia o arquivo do item atual (FCB). C=1 se a copia deve parar.
+copy_file:
+        call item_is_dir                ; HL = entrada
         ld de,CPNAME
         ld bc,11
         ldir
         call chdir_dst
-        jp nz,show_dos_error
+        jp nz,cp_dos_error
         ld a,(CP_DST)
         ld hl,CPNAME
         ld de,FCB2
@@ -492,6 +571,7 @@ cp_start:
         call bdos
         ld hl,s_over
         call ask_yn
+        scf
         ret nz
         ld a,(CP_DST)
         ld hl,CPNAME
@@ -509,16 +589,16 @@ cp_new: ld a,(CP_DST)
         ld de,FCB1
         call fcb_set
         call chdir_src
-        jp nz,show_dos_error
+        jp nz,cp_dos_error
         ld de,FCB1
         ld c,F_OPEN
         call bdos
         inc a
         jr nz,cp_o1
         ld hl,s_eopen
-        jp show_msg
+        jp cp_fail
 cp_o1:  call chdir_dst
-        jp nz,show_dos_error
+        jp nz,cp_dos_error
         ld de,FCB2
         ld c,F_MAKE
         call bdos
@@ -528,7 +608,7 @@ cp_o1:  call chdir_dst
         ld c,F_CLOSE
         call bdos
         ld hl,s_emake
-        jp show_msg
+        jp cp_fail
 cp_o2:  ld hl,1
         ld (FCB1+FCB_REC),hl
         ld (FCB2+FCB_REC),hl
@@ -566,33 +646,22 @@ cp_nc:  ld hl,(CP_N)
         sbc hl,de
         jr z,cp_lp
 cp_end: call cp_close
-        ld a,(SO_J)
         or a
-        jr z,cp_done
-cp_next:
-        ld ix,(ACTIVE)
-        ld a,(SO_I)
-        inc a
-        ld (SO_I),a
-        cp (ix+P_CNT)
-        jr nc,cp_done
-        call entry_addr
-        ld bc,15
-        add hl,bc
-        ld a,(hl)
-        and 1
-        jr z,cp_next
-        jp cp_start
-cp_done:
-        jp reload_all
+        ret
 cp_full:
         call cp_close
         ld de,FCB2
         ld c,F_DELETE
         call bdos
         ld hl,s_full
+cp_fail:
         call show_msg
-        jp reload_all
+        scf
+        ret
+cp_dos_error:
+        call show_dos_error
+        scf
+        ret
 
 cp_close:
         ld de,FCB1
@@ -795,7 +864,8 @@ vw_exit:
         call bdos
         jp draw_all
 
-; Prefere o cursor se estiver marcado; caso contrario usa a primeira marca.
+; Prefere o cursor se estiver marcado; caso contrario usa o primeiro arquivo
+; marcado.
 view_entry:
         call cur_entry
         ld de,15
@@ -812,8 +882,8 @@ ve_loop:
         ld de,15
         add hl,de
         ld a,(hl)
-        and 1
-        jr nz,ve_found
+        cp 1                            ; marcado e nao e pasta
+        jr z,ve_found
         inc b
         jr ve_loop
 ve_found:

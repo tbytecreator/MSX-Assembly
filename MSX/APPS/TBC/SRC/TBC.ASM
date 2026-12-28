@@ -92,7 +92,7 @@ video_pagesize:
         ld a,(OSTYPE)
         cp OS_DOS2
         jr c,fk_start
-        inc b                   ; F7 = MkDir
+        ld b,8                  ; F7 = MkDir, F8 = RmDir
 fk_start:
         ld hl,FNKSTR
         ld a,'1'
@@ -159,11 +159,13 @@ main_loop:
         cp '4'
         jp z,key_f4
         cp '5'
-        jp z,key_f8
+        jp z,key_del
         cp '6'
         jp z,key_f6_sort
         cp K_MKDIR
         jp z,key_f7
+        cp K_RMDIR
+        jp z,key_f8
         cp K_SPACE
         jp z,key_space
         cp K_ENTER
@@ -234,7 +236,10 @@ key_space:
 key_enter:
         call op_execute
         jp main_loop
-key_f8: call op_delete
+key_del:
+        call op_delete
+        jp main_loop
+key_f8: call op_rmdir
         jp main_loop
 
 ; --- Saida: restaura a linha de teclas de funcao e limpa a tela --------------

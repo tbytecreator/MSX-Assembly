@@ -6,7 +6,7 @@ Commander, para **MSX 1 ou superior com MSX-DOS 1, MSX-DOS 2 ou Nextor**.
 ## Requisitos
 
 - MSX com MSX-DOS 1 (ou superior) e pelo menos uma unidade de disco.
-- Subdiretórios (navegação e MkDir) exigem MSX-DOS 2 ou Nextor.
+- Subdiretórios (navegação, MkDir e RmDir) exigem MSX-DOS 2 ou Nextor.
 - Para usar as operações entre unidades (copiar), duas unidades de disco ou
   duas unidades lógicas. No DOS 2 e no Nextor também é possível copiar entre
   pastas diferentes da mesma unidade.
@@ -51,7 +51,8 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ```
 
 No MSX-DOS 2 e no Nextor, as pastas aparecem primeiro, com `<DIR>` no lugar
-do tamanho, e a barra ganha a tecla 7:
+do tamanho, e a barra ganha as teclas 7 e 8 (em 40 colunas elas aparecem como
+`7MD8RD`):
 
 ```ascii
 [TByteCreator Commander] Nextor RAM: 12K
@@ -63,7 +64,7 @@ do tamanho, e a barra ganha a tecla 7:
 ├──────────────────┤├──────────────────┤
 │1 files 15276K    ││5 files 15276K    │
 └──────────────────┘└──────────────────┘
-1Drv2View3Copy4Ren5Del6Sort7MkDir10Quit
+1Drv2View3Copy4Ren5Del6Sort7MD8RD10Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
@@ -85,8 +86,8 @@ do tamanho, e a barra ganha a tecla 7:
   da última modificação: o MSX-DOS 1 não guarda a data de criação.
 - Na base de cada painel ficam a quantidade de arquivos (sem contar as
   pastas) e o espaço livre.
-- A última linha da tela é a barra de teclas. Em 40 colunas com MkDir, os
-  itens ficam sem espaço entre si para caberem na linha.
+- A última linha da tela é a barra de teclas. Em 40 colunas no DOS 2/Nextor,
+  os itens ficam sem espaço entre si para caberem na linha.
 
 Os arquivos são listados em ordem alfabética. Cada painel mostra até 128
 entradas da pasta atual. O MSX-DOS 1 não tem subdiretórios, então nele o TBC
@@ -98,8 +99,8 @@ unidade, vale a do painel ativo).
 
 ## Teclas
 
-As ações usam as teclas **1** a **7** e a barra de espaço no teclado principal. As teclas
-**F1** a **F7** funcionam do mesmo jeito.
+As ações usam as teclas **1** a **8** e a barra de espaço no teclado principal. As teclas
+**F1** a **F8** funcionam do mesmo jeito.
 
 | Tecla                  | Função                                                       |
 |------------------------|--------------------------------------------------------------|
@@ -108,14 +109,15 @@ As ações usam as teclas **1** a **7** e a barra de espaço no teclado principa
 | SHIFT+HOME             | vai ao último arquivo                                        |
 | TAB, ← ou →            | alterna o painel ativo                                       |
 | **ENTER**              | entra na pasta ou executa o `.COM`, `.BAT` ou `.EXE`         |
-| **ESPAÇO**             | seleciona/desmarca o arquivo sob o cursor                    |
+| **ESPAÇO**             | seleciona/desmarca o arquivo ou a pasta sob o cursor         |
 | **1** / F1             | troca a unidade do painel ativo (próxima unidade disponível) |
 | **2** / F2             | visualiza o arquivo marcado ou sob o cursor                  |
-| **3** / F3             | copia o arquivo para a pasta do outro painel                 |
+| **3** / F3             | copia arquivos e pastas para a pasta do outro painel         |
 | **4** / F4             | renomeia o arquivo                                           |
 | **5** / F5             | apaga o arquivo                                              |
 | **6** / Shift+F1       | escolhe a ordem do painel ativo: nome, data ou tamanho       |
 | **7** / Shift+F2       | cria uma pasta (somente DOS 2 e Nextor)                      |
+| **8** / Shift+F3       | remove uma pasta e todo o conteúdo (somente DOS 2 e Nextor)  |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
@@ -172,21 +174,33 @@ espaços e agrupados em dois blocos. Cada página contém 23 linhas (184 ou
 
 ### 3 - Copiar
 
-Copia os arquivos selecionados do painel ativo para a unidade e pasta do
-**outro** painel, mantendo os nomes. Se não houver seleção, copia apenas o
-arquivo sob o cursor. Pastas não são copiadas.
+Copia os itens marcados do painel ativo para a unidade e pasta do **outro**
+painel, mantendo os nomes. Sem marcações, copia apenas o item sob o cursor.
+Arquivos e pastas podem ser copiados; uma pasta leva toda a sua estrutura de
+subpastas (inclusive vazias) e arquivos (inclusive ocultos e de sistema).
 
-- Pressione **ESPAÇO** para marcar arquivos; arquivos marcados mostram `*`
-  entre o nome e o tamanho.
+- Pressione **ESPAÇO** para marcar arquivos e pastas; os marcados mostram `*`
+  antes do tamanho. A entrada `..` não pode ser marcada.
 - Pressione **ESPAÇO** novamente para desmarcar.
 
 1. Pressione **3**.
 2. Confirme com **Y** (ou cancele com **N** / **ESC**).
-3. Se o arquivo já existir no destino, o TBC pergunta se deve sobrescrever.
+3. Se alguma pasta já existir no destino, o TBC pergunta uma única vez
+   `Folder exists. Overwrite files?`, antes de copiar qualquer coisa. **Y**
+   mescla o conteúdo: arquivos de mesmo nome são sobrescritos e os demais do
+   destino são mantidos. **N** ou **ESC** cancelam a cópia inteira.
+4. Para cada arquivo marcado (fora de pastas) que já exista no destino, o TBC
+   pergunta se deve sobrescrever.
 
-Se os dois painéis estiverem na mesma unidade e pasta, a cópia é recusada. Se o
-disco de destino encher, a cópia é abortada e o arquivo parcial é removido.
-Ao final, os painéis são relidos.
+Nas pastas copiadas, os atributos oculto e de sistema são mantidos; o de
+somente leitura não. Um arquivo somente leitura no destino não é sobrescrito:
+o TBC mostra o erro e para.
+
+A cópia é recusada se os dois painéis estiverem na mesma unidade e pasta, ou
+se uma pasta a copiar contiver o destino (ou estiver dentro dele), por exemplo
+ao copiar uma pasta para dentro dela mesma. Se o disco de destino encher, a
+cópia é abortada e o arquivo parcial é removido; o que já foi copiado
+permanece. Ao final, os painéis são relidos.
 
 ### 4 - Renomear
 
@@ -225,7 +239,25 @@ cursor vai para ela. Caminhos (`\`, `/`) e letras de unidade (`:`) não são
 aceitos. Se o nome já existir, o TBC mostra a mensagem de erro do sistema e
 não altera nada.
 
-Copiar, visualizar, renomear e apagar não atuam sobre pastas.
+Visualizar, renomear e apagar (**5**) não atuam sobre pastas. **2** ignora as
+pastas marcadas ao escolher o arquivo, e **5** é recusado enquanto houver
+alguma pasta marcada.
+
+### 8 - Remover pasta (DOS 2 e Nextor)
+
+Com o cursor sobre uma pasta, o TBC avisa que **todo o conteúdo será apagado**
+(`ALL its contents will be erased!`) e pede confirmação: **Y** remove; **N** ou
+**ESC** cancelam. São apagados a pasta, os arquivos e todas as subpastas,
+inclusive arquivos ocultos, de sistema e somente leitura. A operação não pode
+ser desfeita. As marcas de seleção não são consideradas: só a pasta sob o
+cursor é removida. A entrada `..` não pode ser removida.
+
+Se o sistema recusar alguma exclusão, o TBC mostra a mensagem de erro e para;
+o que já tinha sido apagado não é recuperado. Isso acontece, por exemplo, com
+pastas marcadas como somente leitura em um PC, pois o MSX-DOS não permite
+retirar esse atributo de uma pasta.
+
+Se o outro painel estiver dentro da pasta removida, ele volta para a raiz.
 
 ### Shift+5 - Sair
 
@@ -237,9 +269,12 @@ MSX-DOS.
 | Mensagem                          | Significado                                                   |
 |-----------------------------------|---------------------------------------------------------------|
 | Both panels use the same drive.   | no DOS 1, copiar exige unidades diferentes nos painéis        |
+| Folder exists. Overwrite files?   | o destino já tem uma pasta com esse nome                      |
+| Source and destination overlap.   | a pasta a copiar contém o destino ou está dentro dele         |
 | Both panels show the same folder. | no DOS 2/Nextor, origem e destino são a mesma pasta           |
 | Not available for folders.        | a operação não atua sobre pastas                              |
 | Invalid name.                     | o nome da pasta contém `\`, `/` ou `:`                        |
+| Select a folder to remove.        | o cursor não está sobre uma pasta que possa ser removida      |
 | No other drive available.         | não há outra unidade disponível para trocar                   |
 | File exists. Overwrite?           | o destino já tem um arquivo com esse nome                     |
 | Cannot open file.                 | falha ao abrir o arquivo de origem                            |
@@ -254,7 +289,8 @@ MSX-DOS.
 ## Limitações
 
 - Subdiretórios somente no MSX-DOS 2 e no Nextor (limitação do MSX-DOS 1).
-- Pastas ainda não podem ser copiadas, renomeadas nem apagadas pelo TBC.
+- Pastas ainda não podem ser renomeadas pelo TBC. Pastas ocultas não aparecem
+  nos painéis (mas são copiadas e removidas junto com a pasta que as contém).
 - Execução de programas (ENTER) somente no MSX-DOS 1.
 - Máximo de 128 entradas por pasta.
 - Erros de disco do próprio DOS (por exemplo, unidade sem disco) mostram o

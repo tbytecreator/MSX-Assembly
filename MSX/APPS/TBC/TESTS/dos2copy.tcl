@@ -1,0 +1,131 @@
+# Copia de pastas. Carregado por dos2.tcl; disco criado por make_copy_files em
+# dos2.sh, com um RAMDISK de 16K atribuido a B:. Raiz: DEST/ NEST/ OTHER/ TREE/
+# e arquivos, sendo Z.TXT o ultimo.
+
+# A copia de muitos arquivos demora mais que um passo
+proc pause {} {}
+
+set steps {
+    {type "\t"}
+    {type "\r"}
+    {check "right in DEST" [path [right]] "\\DEST"}
+    {type "\t"}
+    {type "3"}
+    {shows "folder into itself" "Source and destination overlap."}
+    {type " "}
+
+    {type "\x1f"}
+    {type "\r"}
+    {type "\x1f"}
+    {type "\r"}
+    {type "\x1f"}
+    {check "nested path" [path 0] "\\NEST\\IN"}
+    {type "\t"}
+    {type "\x0b"}
+    {type "\r"}
+    {type "\t"}
+    {type "3"}
+    {shows "destination contains source" "Source and destination overlap."}
+    {type " "}
+    {type "\x0b"}
+    {type "\r"}
+    {type "\x0b"}
+    {type "\r"}
+    {check "left back at root" [cursor 0] NEST/}
+    {type "\t"}
+    {type "\r"}
+    {check "right in DEST again" [path [right]] "\\DEST"}
+    {type "\t"}
+
+    {type "\x1f"}
+    {type "\x1f"}
+    {check "cursor on TREE" [cursor 0] TREE/}
+    {type "3"}
+    {shows "copy asked" "Copy to other panel drive?"}
+    {type "y"}
+    {shows "existing folder" "Folder exists. Overwrite files?"}
+    {type "n"}
+    {type "\t"}
+    {type "\x1f"}
+    {type "\r"}
+    {check "nothing copied after N" [panel [right] 4] {../ KEEP.TXT ONE.TXT {}}}
+    {type "\x0b"}
+    {type "\r"}
+    {type "\t"}
+
+    {type " "}
+    {type "\x1e"}
+    {type " "}
+    {type "\x0c"}
+    {type " "}
+    {check "folders marked" [panel 0 4] {DEST/ NEST/ OTHER/* TREE/*}}
+    {type "5"}
+    {shows "delete refuses marked folders" "Not available for folders."}
+    {type " "}
+    {type "\x0b"}
+    {type "2"}
+    {shows "view skips marked folders" "zzz"}
+    {type "\x1b"}
+    {type "3"}
+    {type "y"}
+    {shows "existing folder, marked" "Folder exists. Overwrite files?"}
+    {type "y"}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {check "marked copied" [panel [right] 4] {../ OTHER/ TREE/ Z.TXT}}
+    {check "marks cleared" [panel 0 4] {DEST/ NEST/ OTHER/ TREE/}}
+
+    {type "\x0b"}
+    {type "\x1f"}
+    {type "\x1f"}
+    {type "\x1f"}
+    {type "3"}
+    {type "y"}
+    {type "y"}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {check "copied again without errors" [string first "Press any key" [screen]] -1}
+
+    {type "\t"}
+    {type "1"}
+    {shows "right panel on the RAM disk" " B: "}
+    {type "\t"}
+    {type "\x0b"}
+    {type "\x1f"}
+    {type "\x1f"}
+    {type "3"}
+    {type "y"}
+    {pause}
+    {check "copied to another drive" [panel [right] 2] {OTHER/ {}}}
+    {type "\x1f"}
+    {type "3"}
+    {type "y"}
+    {pause}
+    {pause}
+    {pause}
+    {shows "disk full" "Disk full. Copy aborted."}
+    {type " "}
+    {check "partial copy listed" [panel [right] 2] {OTHER/ TREE/}}
+}

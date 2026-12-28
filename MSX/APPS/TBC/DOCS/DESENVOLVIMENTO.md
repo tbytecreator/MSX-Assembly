@@ -25,9 +25,11 @@ paginação e modo texto. Os discos de teste são temporários e não alteram
 `DOS/A` nem `DOS/B`. Use `make test-view` para executar apenas os testes
 do visualizador.
 
-`make test-dos2` (também chamado por `make test`) exercita MkDir, navegação e
-operações em subpastas. Como os arquivos de sistema não são distribuídos,
-informe onde estão; sem as variáveis, o teste é pulado:
+`make test-dos2` (também chamado por `make test`) exercita MkDir, RmDir,
+navegação e operações em subpastas; um segundo roteiro (`TESTS/dos2copy.tcl`)
+testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Como os
+arquivos de sistema não são distribuídos, informe onde estão; sem as variáveis,
+o teste é pulado:
 
 ```sh
 TBC_DOS2_DIR=/pasta/com/dos2 TBC_NEXTOR_DIR=/pasta/com/nextor make test-dos2
@@ -62,6 +64,27 @@ Mitsubishi, necessários para executar com as duas pastas de disco. O drive
 interno é o `diska` do openMSX, mas os dois drives da extensão são A: e B:
 no DOS; por isso o script associa `DOS/A` a `diskb` e `DOS/B` a `diskc`.
 
+### Turbo R com Nextor
+
+```sh
+./make2-80.sh
+```
+
+`make2-80.sh` compila, copia `TBC.COM` para `DOS/A2/` e inicia o turbo R com o
+kernel Nextor, com `DOS/A2` em A: e `DOS/B2` em B:. As duas são pastas comuns:
+o que for gravado no MSX aparece no computador.
+
+- `DOS/A2/` é o disco de boot: `NEXTOR.SYS`, `COMMAND2.COM`, `AUTOEXEC.BAT`
+  (executa `TBC`) e `TBC.COM`.
+- `DOS/nextor-floppy.xml` é uma extensão do openMSX com o kernel Nextor da
+  Sunrise IDE, sem HD nem CD-ROM. Com um dispositivo IDE, mesmo vazio, o Nextor
+  reserva a letra A: para ele e a pasta de boot passa a ser B:. O script usa o
+  XML direto do projeto, sem instalar nada em `~/.openMSX`.
+- A ROM do Nextor não está no repositório: ela precisa estar em uma pasta de
+  ROMs do openMSX (os SHA1 aceitos estão no XML).
+- A: é o primeiro drive da extensão Mitsubishi (`diskb`) e B: é o drive interno
+  do turbo R (`diska`).
+
 São necessários o PASMO, o Flatpak do openMSX, os arquivos de ROM para essa
 máquina escolhida e extensão e uma cópia de MSX-DOS 1 em `DOS/A/MSXDOS.SYS` e
 `DOS/A/COMMAND.COM`. Esses dois arquivos não são distribuídos no repositório;
@@ -84,12 +107,15 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/UI.INC`    | Painéis, barra de teclas e diálogos modais                          |
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
 | `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
-| `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios e MkDir (DOS 2 e Nextor)         |
+| `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios, MkDir e RmDir (DOS 2 e Nextor)  |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
 | `make80.sh`     | Mesmo fluxo no openMSX com MSX turbo R                              |
+| `make2-80.sh`   | Turbo R com Nextor                                                  |
 | `DOS/A/`        | Disco da unidade A:, com arquivos do DOS e inicialização automática |
 | `DOS/B/`        | Disco da unidade B:                                                 |
+| `DOS/A2/`       | Disco de boot Nextor (unidade A: em `make2-80.sh`)                  |
+| `DOS/B2/`       | Disco da unidade B: em `make2-80.sh`                                |
 
 ## Arquitetura
 
@@ -137,8 +163,8 @@ memória do MSX-DOS ou a VRAM.
 
 Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 `S5` na barra indica Shift+5 (caractere `%` no teclado MSX).
-F1–F6 também funcionam (e F7 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
-reprograma F1–F6 para gerar `1`–`6` (F7 para `7`) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
+F1–F6 também funcionam (e F7–F8 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
+reprograma F1–F6 para gerar `1`–`6` (F7 e F8 para `7` e `8`) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
 | Tecla               | Ação                                                          |
 |---------------------|---------------------------------------------------------------|
@@ -154,6 +180,7 @@ reprograma F1–F6 para gerar `1`–`6` (F7 para `7`) e Shift+F5 (F10) para gera
 | 5                   | apagar arquivos selecionados                                  |
 | 6                   | ordenar o painel ativo: N nome, D data, S tamanho             |
 | 7                   | criar pasta (DOS 2 e Nextor)                                  |
+| 8                   | remover pasta e todo o conteúdo (DOS 2 e Nextor)              |
 | Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
@@ -164,7 +191,7 @@ Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
 O visualizador prefere o arquivo sob o cursor se estiver marcado; senão usa
-a primeira entrada marcada ou, sem marcações, a entrada sob o cursor.
+o primeiro arquivo marcado ou, sem marcações, a entrada sob o cursor.
 O modo texto usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
 80 colunas. Extensões binárias conhecidas ou bytes fora do ASCII imprimível
 e dos controles de texto comuns (`TAB`, `LF`, `FF`, `CR`, `1Ah`) selecionam
@@ -181,12 +208,28 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
   tratado como DOS 1.
 - No DOS 2/Nextor a listagem usa `_FFIRST`/`_FNEXT` (`40h`/`41h`), pois as
   funções FCB não devolvem diretórios. `.` é descartado.
-- Visualizar, copiar, renomear e apagar continuam usando FCB, que atua no
-  diretório atual de cada unidade. Cada painel guarda o seu caminho
+- Visualizar, renomear, apagar e copiar arquivos continuam usando FCB, que atua
+  no diretório atual de cada unidade. Cada painel guarda o seu caminho
   (`PATH0`/`PATH1`) e **é preciso chamar `panel_chdir` antes de qualquer
-  operação**, principalmente quando os dois painéis usam a mesma unidade.
+  operação com FCB**, principalmente quando os dois painéis usam a mesma
+  unidade.
 - `MkDir` usa `_CREATE` (`44h`) com o atributo de diretório, que não apaga
   arquivos existentes; erros são traduzidos por `_EXPLAIN` (`66h`).
+- `RmDir` não usa recursão: `PATHBUF` guarda o caminho relativo do nível atual
+  e um único FIB percorre o conteúdo com `_FFIRST`/`_FNEXT` (atributos `16h`,
+  que incluem ocultos e de sistema). Arquivos são apagados por `_DELETE`
+  (`4Dh`) usando o FIB, depois de retirar o somente leitura com `_ATTR`
+  (`50h`); ao achar uma subpasta, a busca desce para ela. Um nível vazio é
+  apagado e a busca recomeça no nível de cima. Só `.NOFIL` (`D7h`) indica
+  nível vazio; qualquer outro erro interrompe a remoção.
+- A cópia de pastas usa as funções por *handle* (`_OPEN` `43h` a `_WRITE`
+  `49h`) com caminhos absolutos: `PATHBUF` na origem e `CPDST` no destino. O
+  arquivo de origem é aberto pelo FIB. Também não há recursão: ao voltar de
+  uma subpasta, a busca no nível de cima é refeita até ela. Antes de copiar,
+  são recusados origem e destino sobrepostos e, se alguma pasta já existe no
+  destino, é pedida a confirmação. `_CREATE` devolve `.DIRX` para uma pasta
+  existente (mesclagem) e `.SYSX` para um arquivo de sistema, que é apagado e
+  criado de novo.
 - Ao sair, `leave_dirs` deixa cada unidade na pasta do seu painel.
 
 ### Dados
@@ -203,7 +246,7 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
   mudança nesse valor.
 - Listagem no DOS 1: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS
   `1Bh` (assume setor de 512 bytes).
-- Cópia: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
+- Cópia de arquivos marcados ou sob o cursor: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
   bytes) com posição de 32 bits mantida em `CP_POS`; preserva o tamanho exato.
 - Execução: o COMMAND.COM 1.11 do MSX-DOS 1 fica na página indicada pelo byte
   alto de `0006h` menos `14h`. O TBC confere a assinatura `COMMAND` e os
@@ -223,8 +266,9 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 ## Mapa de memória
 
 ```ascii
-0100h        código (≈6,4 KB)
-8000h-80FFh  variáveis, painéis, FCBs, DMA/FIB, buffers pequenos (ver DEFS.INC)
+0100h        código (≈7,5 KB)
+8000h-81FFh  variáveis, painéis, FCBs, DMA/FIB, buffers pequenos e o caminho de
+             destino da cópia de pastas (ver DEFS.INC)
 8200h/8B00h  tabelas de entradas dos painéis (2,25 KB cada)
 9400h        buffer de cópia/visualização (4 KB)
 A400h        cópia das teclas de função
@@ -249,10 +293,11 @@ O programa verifica no início se a TPA chega a `RAM_END` (A600h).
   exibem o prompt padrão do DOS por cima da tela.
 - ENTER executa programas somente no DOS 1: `find_shell` depende do
   COMMAND.COM 1.11.
-- Pastas não podem ser copiadas, renomeadas nem apagadas.
+- Pastas não podem ser renomeadas. Pastas com o atributo somente leitura não
+  podem ser removidas.
 - Máximo de 128 entradas por pasta.
 
 ## Roadmap
 
 1. Executar programas no MSX-DOS 2 e Nextor.
-2. Apagar e renomear pastas.
+2. Renomear pastas.

@@ -75,10 +75,15 @@ proc shows {label wanted} {
     }
 }
 
-# F7 = SHIFT+F2 (linha 6 da matriz: bit 0 = SHIFT, bit 6 = F2)
+# F7 = SHIFT+F2 e F8 = SHIFT+F3 (linha 6: bit 0 = SHIFT, 6 = F2, 7 = F3)
 proc press_f7 {} {
     keymatrixdown 6 0x41
     after time 0.3 {keymatrixup 6 0x41}
+}
+
+proc press_f8 {} {
+    keymatrixdown 6 0x81
+    after time 0.3 {keymatrixup 6 0x81}
 }
 
 proc finish {} {
@@ -105,7 +110,7 @@ proc run {steps} {
 }
 
 set system_name [expr {$system eq "nextor" ? "Nextor" : "DOS2"}]
-set keybar [expr {$width == 40 ? "6Sort7MkDir10Quit" : "6Sort 7MkDir 10Quit"}]
+set keybar [expr {$width == 40 ? "6Sort7MD8RD10Quit" : "6Sort 7MkDir 8RmDir 10Quit"}]
 
 # O DOS 2 em MSX sem relogio pergunta a data antes do AUTOEXEC.BAT.
 after time 20 {
@@ -113,11 +118,46 @@ after time 20 {
 }
 
 after time 40 {
-    run {
+    run $steps
+}
+
+set steps {
         {check "header" [text 0 0 [string length "\[TByteCreator Commander\] $system_name"]] "\[TByteCreator Commander\] $system_name"}
         {shows "keybar" $keybar}
-        {check "folders first" [panel 0 2] {SUB/ A.TXT}}
+        {check "folders first" [panel 0 3] {SUB/ TREE/ A.TXT}}
         {check "root has no path" [path 0] ""}
+        {type "\x0c"}
+        {press_f8}
+        {shows "RmDir on a file" "Select a folder to remove."}
+        {type " "}
+        {type "\x0b"}
+        {type "\x1f"}
+        {press_f8}
+        {shows "RmDir warning" "ALL its contents will be erased!"}
+        {shows "RmDir names the folder" "Remove folder TREE?"}
+        {shows "RmDir asks" "(Y/N)"}
+        {type "n"}
+        {check "RmDir refused" [panel 0 3] {SUB/ TREE/ A.TXT}}
+        {type "8"}
+        {type "\x1b"}
+        {check "RmDir cancelled" [panel 0 3] {SUB/ TREE/ A.TXT}}
+        {type "\t"}
+        {type "\x1f"}
+        {type "\r"}
+        {check "other panel inside tree" [path [right]] "\\TREE"}
+        {press_f8}
+        {shows "RmDir on parent" "Select a folder to remove."}
+        {type " "}
+        {type "\t"}
+        {press_f8}
+        {type "y"}
+        {}
+        {}
+        {}
+        {check "tree removed" [panel 0 2] {SUB/ A.TXT}}
+        {check "other panel back to root" [path [right]] ""}
+        {check "other panel reread after RmDir" [panel [right] 2] {SUB/ A.TXT}}
+        {type "\x0b"}
         {shows "folders not counted" "5 files"}
         {press_f7}
         {shows "F7 dialog" "Dir name: "}
@@ -244,8 +284,8 @@ after time 40 {
         {type "\r"}
         {type "\t"}
         {type "3"}
-        {shows "copy folder refused" "Not available for folders."}
-        {type " "}
+        {shows "copy folder asks" "Copy to other panel drive?"}
+        {type "n"}
         {type "\x0b"}
         {type "7"}
         {type "longname\r"}
@@ -261,5 +301,9 @@ after time 40 {
         {}
         {type "cd\r"}
         {shows "shell stays in active folder" "A:\\LONGNAME\\ANOTHER1\\DEEPEST"}
-    }
+}
+
+# Outro roteiro (por exemplo dos2copy.tcl) usa as mesmas rotinas
+if {[info exists ::env(TBC_STEPS)]} {
+    source $::env(TBC_STEPS)
 }

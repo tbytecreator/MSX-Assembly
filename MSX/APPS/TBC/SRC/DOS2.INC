@@ -113,13 +113,15 @@ leave_dirs:
 same_path:
         ld hl,(PAN0+P_PATH)
         ld de,(PAN1+P_PATH)
-sp_l:   ld a,(de)
+; Z se as strings em HL e DE sao iguais.
+str_eq:
+        ld a,(de)
         cp (hl)
         ret nz
         inc hl
         inc de
         or a
-        jr nz,sp_l
+        jr nz,str_eq
         ret
 
 ; IX = painel. NZ se a entrada sob o cursor e um diretorio.
@@ -367,3 +369,488 @@ mk_check:
 mk_invalid:
         ld hl,s_badname
         jp show_msg
+
+; --- 8: remover a pasta sob o cursor e todo o seu conteudo -----------------
+; Sem recursao: PATHBUF tem o caminho relativo "X:PASTA\SUB" do nivel atual.
+; Cada nivel e esvaziado descendo nas subpastas; ao ficar vazio e apagado e a
+; busca recomeca no nivel de cima.
+op_rmdir:
+        ld a,(OSTYPE)
+        cp OS_DOS2
+        ret c
+        ld ix,(ACTIVE)
+        ld a,(ix+P_CNT)
+        or a
+        ret z
+        call cur_is_dir
+        jp z,rm_nofolder
+        call cur_entry
+        ld a,(hl)
+        cp '.'                          ; ".."
+        jp z,rm_nofolder
+        ld de,INBUF
+        call name_to_str
+        ld hl,s_rmask
+        call modal_box
+        call vputs
+        ld hl,INBUF
+        call vputs
+        ld a,'?'
+        call vputc
+        ld d,11
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call gotoxy
+        ld hl,s_rmwarn
+        call vputs
+        call yn_wait
+        ret nz
+        ld ix,(ACTIVE)
+        call panel_chdir
+        jp nz,show_dos_error
+        call drive_prefix
+        ex de,hl
+        ld hl,INBUF
+        call copy_str
+rm_scan:
+        call search_all
+rm_entry:
+        or a
+        jr nz,rm_empty
+        ld a,(FIB+FIB_NAME)
+        cp '.'                          ; "." e ".."
+        jr z,rm_next
+        call rm_writable
+        jr nz,rm_fail
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR
+        jr nz,rm_descend
+        ld de,FIB
+        ld c,F_ERASE
+        call bdos
+        or a
+        jr nz,rm_fail
+rm_next:
+        ld c,F_FNEXT
+        call rm_find
+        jr rm_entry
+rm_descend:
+        call rm_end
+        ld de,PATHBUF+RM_MAXPATH
+        or a
+        sbc hl,de
+        add hl,de                       ; preserva o carry da comparacao
+        ld a,E_PLONG
+        jr nc,rm_fail
+        ld (hl),K_BSLASH
+        inc hl
+        ex de,hl
+        ld hl,FIB+FIB_NAME
+        call copy_str
+        jr rm_scan
+rm_empty:
+        cp E_NOFIL
+        jr nz,rm_fail
+        ld de,PATHBUF
+        ld c,F_ERASE
+        call bdos
+        or a
+        jr nz,rm_fail
+        call rm_end                     ; sobe um nivel, se houver
+rm_up:  dec hl
+        ld a,(hl)
+        cp ':'
+        jp z,reload_all                 ; a pasta escolhida foi apagada
+        cp K_BSLASH
+        jr nz,rm_up
+        ld (hl),0
+        jr rm_scan
+rm_fail:
+        call show_dos_error
+        jp reload_all                   ; parte do conteudo pode ter sido apagada
+rm_nofolder:
+        ld hl,s_rmsel
+        jp show_msg
+
+; C = F_FFIRST (DE = caminho, B = atributos) ou F_FNEXT. A = erro.
+rm_find:
+        push ix
+        ld ix,FIB
+        call BDOSV
+        pop ix
+        ret
+
+; HL = terminador de PATHBUF
+rm_end:
+        ld hl,PATHBUF
+; HL = string -> HL = seu terminador
+str_end:
+        xor a
+se_l:   cp (hl)
+        ret z
+        inc hl
+        jr se_l
+
+; Busca a primeira entrada da pasta em PATHBUF. A = erro.
+search_all:
+        call rm_end
+        push hl
+        ld (hl),K_BSLASH
+        inc hl
+        ex de,hl
+        ld hl,s_allfiles
+        call copy_str
+        ld de,PATHBUF
+        ld b,ATTR_ALL
+        ld c,F_FFIRST
+        call rm_find
+        pop hl
+        ld (hl),0
+        ret
+
+; Retira o atributo somente leitura do arquivo do FIB. Z se deu certo.
+; Em pastas o DOS so permite alterar o atributo oculto.
+rm_writable:
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR+ATTR_RO
+        cp ATTR_RO
+        jr nz,rw_ok
+        ld a,(FIB+FIB_ATTR)
+        and 0FFh-ATTR_RO
+        ld l,a
+        ld a,1                          ; 1 = gravar os atributos
+        ld de,FIB
+        ld c,F_ATTR
+        call bdos
+        or a
+        ret
+rw_ok:  xor a
+        ret
+
+; --- 3: copiar pastas -------------------------------------------------------
+; C=1 (ja avisado) se alguma pasta a copiar contem o destino, esta dentro dele
+; ou se o caminho e longo demais.
+check_overlap:
+        call item_first
+co_l:   jr c,co_ok
+        call item_is_dir
+        jr z,co_next
+        call build_paths
+        ret c
+        ld hl,PATHBUF
+        ld de,CPDST
+        call path_inside
+        jr z,co_bad
+        ld hl,CPDST
+        ld de,PATHBUF
+        call path_inside
+        jr z,co_bad
+co_next:
+        call item_next
+        jr co_l
+co_ok:  or a
+        ret
+co_bad: ld hl,s_overlap
+        call show_msg
+        scf
+        ret
+
+; Pergunta uma unica vez se alguma pasta ja existe no destino. NZ = cancelar.
+check_existing:
+        call item_first
+ce_l:   jr c,ce_ok
+        call item_is_dir
+        jr z,ce_next
+        call build_paths                ; o tamanho ja foi conferido
+        ld de,CPDST
+        ld b,ATTR_ALL
+        ld c,F_FFIRST
+        call rm_find
+        or a
+        jr nz,ce_next
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR
+        jr z,ce_next
+        ld hl,s_overdir
+        jp ask_yn
+ce_next:
+        call item_next
+        jr ce_l
+ce_ok:  xor a
+        ret
+
+; Z se o caminho em DE e o de HL ou esta dentro dele.
+path_inside:
+        ld a,(hl)
+        or a
+        jr z,pi_end
+        ld a,(de)
+        cp (hl)
+        ret nz
+        inc hl
+        inc de
+        jr path_inside
+pi_end: ld a,(de)
+        or a
+        ret z
+        cp K_BSLASH
+        ret
+
+; Monta em PATHBUF (origem) e CPDST (destino) o caminho completo da pasta do
+; item atual. C=1 se for longo demais (ja avisado).
+build_paths:
+        call item_is_dir                ; HL = entrada, IX = painel ativo
+        ld de,INBUF
+        call name_to_str
+        ld de,PATHBUF
+        call full_path
+        call other_panel
+        ld de,CPDST
+        call full_path
+        ld hl,PATHBUF
+        call check_len
+        ret c
+        ld hl,CPDST
+        jp check_len
+
+; IX = painel, DE = buffer. Escreve "X:\pasta\" seguido do nome em INBUF.
+full_path:
+        ld a,(ix+P_DRV)
+        add a,'A'-1
+        ld (de),a
+        inc de
+        ld a,':'
+        ld (de),a
+        inc de
+        ld a,K_BSLASH
+        ld (de),a
+        inc de
+        ld l,(ix+P_PATH)
+        ld h,(ix+P_PATH+1)
+        ld a,(hl)
+        or a
+        jr z,fp_name
+        call copy_str
+        dec de
+        ld a,K_BSLASH
+        ld (de),a
+        inc de
+fp_name:
+        ld hl,INBUF
+        jp copy_str
+
+; Acrescenta "\" e o nome do FIB ao caminho em HL. C=1 se ficar longo demais.
+append_name:
+        push hl
+        call str_end
+        ld (hl),K_BSLASH
+        inc hl
+        ex de,hl
+        ld hl,FIB+FIB_NAME
+        call copy_str
+        pop hl
+; C=1 (ja avisado) se o caminho em HL passa de CP_MAXPATH.
+check_len:
+        ld b,0
+cl_l:   ld a,(hl)
+        or a
+        jr z,cl_end
+        inc hl
+        inc b
+        jr cl_l
+cl_end: ld a,CP_MAXPATH
+        cp b
+        ret nc
+        ld a,E_PLONG
+        call show_dos_error
+        scf
+        ret
+
+; Retira o ultimo nome do caminho em HL; retorna HL apontando para ele.
+cut_name:
+        call str_end
+cn_l:   dec hl
+        ld a,(hl)
+        cp K_BSLASH
+        jr nz,cn_l
+        ld (hl),0
+        inc hl
+        ret
+
+; Copia a pasta do item atual com todo o conteudo. C=1 se foi abortada.
+; Sem recursao: PATHBUF e CPDST guardam o nivel atual na origem e no destino.
+; Ao voltar de uma subpasta, a busca no nivel de cima e refeita ate ela.
+copy_tree:
+        call build_paths
+        ret c
+        call rm_end
+        ld a,l
+        ld (CPTOP),a
+        ld a,ATTR_DIR
+        call make_dir
+        ret c
+ct_scan:
+        call search_all
+ct_entry:
+        or a
+        jr nz,ct_level
+        ld a,(FIB+FIB_NAME)
+        cp '.'                          ; "." e ".."
+        jr z,ct_next
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR
+        jr nz,ct_down
+        call copy_handle
+        ret c
+ct_next:
+        ld c,F_FNEXT
+        call rm_find
+        jr ct_entry
+ct_down:
+        ld hl,PATHBUF
+        call append_name
+        ret c
+        ld hl,CPDST
+        call append_name
+        ret c
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR+ATTR_HIDDEN
+        call make_dir
+        ret c
+        jr ct_scan
+ct_level:
+        cp E_NOFIL
+        jr nz,ct_error
+        call rm_end
+        ld a,(CPTOP)
+        cp l
+        ret z                           ; acabou a pasta escolhida (C=0)
+        ld hl,CPDST
+        call cut_name
+        ld hl,PATHBUF
+        call cut_name
+        ld de,INBUF
+        call copy_str
+        call search_all
+ct_find:                                ; volta a subpasta ja copiada
+        or a
+        jr nz,ct_error
+        ld hl,FIB+FIB_NAME
+        ld de,INBUF
+        call str_eq
+        jr z,ct_next
+        ld c,F_FNEXT
+        call rm_find
+        jr ct_find
+ct_error:
+        call show_dos_error
+        scf
+        ret
+
+; A = atributos. Cria a pasta CPDST ou aproveita a existente. C=1 se falhou.
+make_dir:
+        ld b,a
+        ld de,CPDST
+        xor a
+        ld c,F_CREATE
+        call bdos
+        or a
+        ret z
+        cp E_DIRX
+        ret z
+        jp ct_error
+
+; Copia o arquivo do FIB para a pasta CPDST. C=1 se falhou (ja avisado).
+copy_handle:
+        ld hl,CPDST
+        call append_name
+        ret c
+        ld de,FIB
+        ld a,1                          ; sem escrita
+        ld c,F_HOPEN
+        call bdos
+        or a
+        jp nz,ct_error
+        ld a,b
+        ld (CPHIN),a
+        call create_dst
+        cp E_SYSX                       ; nao se sobrescreve um arquivo de
+        jr nz,ch_created                ; sistema: apaga antes
+        ld de,CPDST
+        ld c,F_ERASE
+        call bdos
+        call create_dst
+ch_created:
+        or a
+        jr nz,ch_no_create
+        ld a,b
+        ld (CPHOUT),a
+ch_loop:
+        ld a,(CPHIN)
+        ld b,a
+        ld de,COPYBUF
+        ld hl,COPYSZ
+        ld c,F_HREAD
+        call bdos
+        cp E_EOF
+        jr z,ch_eof
+        or a
+        jr nz,ch_fail
+        ld a,(CPHOUT)
+        ld b,a
+        ld de,COPYBUF
+        ld c,F_HWRITE                   ; HL = bytes lidos
+        call bdos
+        or a
+        jr z,ch_loop
+ch_fail:                                ; apaga o arquivo incompleto
+        push af
+        call close_out
+        ld de,CPDST
+        ld c,F_ERASE
+        call bdos
+        call close_in
+        pop af
+        jr ch_error
+ch_eof:
+        call close_out
+        or a
+        jr nz,ch_fail
+        call close_in
+        ld hl,CPDST
+        call cut_name
+        or a
+        ret
+ch_no_create:
+        push af
+        call close_in
+        pop af
+ch_error:
+        cp E_DKFUL
+        jp nz,ct_error
+        ld hl,s_full
+        call show_msg
+        scf
+        ret
+
+; Cria o arquivo CPDST com os atributos do FIB (somente leitura nao e
+; repassado). A = erro, B = "handle".
+create_dst:
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_HIDDEN+ATTR_SYS
+        ld b,a
+        ld de,CPDST
+        xor a
+        ld c,F_CREATE
+        jp bdos
+
+close_in:
+        ld a,(CPHIN)
+        jr close_handle
+close_out:
+        ld a,(CPHOUT)
+close_handle:
+        ld b,a
+        ld c,F_HCLOSE
+        jp bdos

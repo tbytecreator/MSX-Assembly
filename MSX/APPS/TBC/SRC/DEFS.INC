@@ -24,12 +24,30 @@ F_RDBLK     equ 27h
 ; --- MSX-DOS 2 / Nextor (nao existem no DOS 1) -----------------------------
 F_FFIRST    equ 40h         ; IX = FIB
 F_FNEXT     equ 41h
+F_HOPEN     equ 43h         ; funcoes por "handle" (B)
 F_CREATE    equ 44h
+F_HCLOSE    equ 45h
+F_HREAD     equ 48h
+F_HWRITE    equ 49h
+F_ERASE     equ 4Dh         ; apaga arquivo ou pasta vazia (caminho ou FIB)
+F_ATTR      equ 50h
 F_GETCD     equ 59h
 F_CHDIR     equ 5Ah
 F_EXPLAIN   equ 66h
 F_DOSVER    equ 6Fh
+ATTR_RO     equ 01h
+ATTR_HIDDEN equ 02h
+ATTR_SYS    equ 04h
 ATTR_DIR    equ 10h
+ATTR_ALL    equ 16h         ; busca: inclui ocultos, de sistema e pastas
+E_PLONG     equ 0D8h        ; erro: caminho longo demais
+E_NOFIL     equ 0D7h        ; erro: nenhuma outra entrada
+E_DKFUL     equ 0D4h        ; erro: disco cheio
+E_SYSX      equ 0CDh        ; erro: ja existe um arquivo de sistema
+E_DIRX      equ 0CCh        ; erro: a pasta ja existe
+E_EOF       equ 0C7h        ; erro: fim do arquivo
+RM_MAXPATH  equ 63          ; limite para descer mais um nivel no RmDir
+CP_MAXPATH  equ 66          ; "X:\" + 63, na copia de pastas
 
 ; Deslocamentos no File Info Block (FIB, 64 bytes)
 FIB_NAME    equ 1           ; "NOME.EXT",0
@@ -86,6 +104,7 @@ K_SPACE     equ 20h
 K_BSLASH    equ 5Ch         ; separador de diretorios
 K_QUIT      equ '%'         ; Shift+5 no teclado MSX
 K_MKDIR     equ '7'         ; somente DOS 2 e Nextor
+K_RMDIR     equ '8'         ; somente DOS 2 e Nextor
 
 ; --- Caracteres de moldura (padroes proprios nos codigos 1..8) -------------
 CH_H        equ 1
@@ -124,7 +143,7 @@ SORT_REV    equ 80h
 ENT_SIZE    equ 11          ; tamanho (4 bytes)
 ENT_MARK    equ 15          ; bit 0 = selecionado, bit 1 = diretorio
 ENT_DATE    equ 16          ; data DOS da ultima modificacao (2 bytes)
-ENT_DIR     equ 2           ; diretorios nunca sao selecionados
+ENT_DIR     equ 2           ; ".." nunca e selecionado
 
 ; --- FCB -------------------------------------------------------------------
 FCB_LEN     equ 37
@@ -173,7 +192,11 @@ VWHEXADDR   equ 8175h       ; (dword) endereco da linha hexadecimal
 VWSIZE      equ 8179h       ; (dword) tamanho do arquivo
 VWNEXT      equ 817Dh       ; (dword) inicio da proxima pagina
 OSTYPE      equ 8181h       ; OS_DOS1, OS_DOS2 ou OS_NEXTOR
+CPTOP       equ 8182h       ; fim (byte baixo) do caminho da pasta copiada
+CPHIN       equ 8183h       ; "handle" do arquivo de origem
+CPHOUT      equ 8184h       ; "handle" do arquivo de destino
 TMPENT      equ 8190h       ; ENT_SZ bytes (usado na ordenacao)
+CPDST       equ 81B0h       ; caminho de destino na copia de pastas (80 bytes)
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2304 bytes
 ENT1        equ 8B00h
 COPYBUF     equ 9400h       ; 4096 bytes
