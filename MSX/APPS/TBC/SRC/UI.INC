@@ -211,7 +211,7 @@ dr_end: xor a
         ld a,CH_V
         jp vputc
 
-; HL = entrada -> imprime nome e tamanho, preenchendo a largura do painel
+; HL = entrada -> imprime nome, data e tamanho, preenchendo a largura do painel
 print_entry:
         push hl
         ld b,8
@@ -233,7 +233,7 @@ pe3:    ld a,(hl)
         pop de
         ld h,d
         ld l,e
-        ld bc,15
+        ld bc,19
         add hl,bc
         ld a,(hl)
         or a
@@ -242,17 +242,36 @@ pe3:    ld a,(hl)
         ld a,' '
 pe_mark:
         call vputc
+        
+        ; Imprime data/hora (20 colunas apenas em modo 80 colunas)
+        ld a,(PANWIDTH)
+        cp 80
+        jr nz,pe_size
+        ld a,' '
+        call vputc
+        
+        ; Extrai e imprime data (HL = entrada + 17 = hora, precisa ir para 15 = data)
+        ld h,d
+        ld l,e
+        ld bc,15
+        add hl,bc
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        call print_date
+        
+pe_size:
         ld h,d
         ld l,e
         ld bc,11
         add hl,bc
         ld a,(PANWIDTH)
         cp 20
-        jr z,pe_size
+        jr z,pe_size_start
         ld a,' '
         ld b,20
         call vfill
-pe_size:
+pe_size_start:
         ; tamanho em KB = (tam + 1023) >> 10
         ld e,(hl)
         inc hl
@@ -288,6 +307,101 @@ pe4:    ld a,h
 pe5:    call num4
         ld a,'K'
         jp vputc
+
+; Formata data DOS (BC = data/hora) como DD/MM/YY HH:MM
+; Data em BC: B = data (YYYYYMMD DDDDHMMM), C = hora (HHHHHMMM MMMSSSSS)
+print_date:
+        push bc
+        
+        ; Extrai dia (bits 0-4 de B)
+        ld a,b
+        and 1Fh
+        ld l,a
+        ld h,0
+        call print_2dig
+        ld a,'/'
+        call vputc
+        
+        ; Extrai mes (bits 5-8: bits 5-7 de B e bit 0 de C)
+        ld a,b
+        srl a
+        srl a
+        srl a
+        srl a
+        srl a
+        ld l,a
+        ld h,0
+        call print_2dig
+        ld a,'/'
+        call vputc
+        
+        ; Extrai ano (bits 9-15 de B: bits 1-7 de C)
+        ld a,c
+        srl a
+        and 7Fh
+        ld l,a
+        ld h,0
+        call print_2dig
+        ld a,' '
+        call vputc
+        
+        pop bc
+        
+        ; Extrai hora (bits 11-15 de C)
+        ld a,c
+        srl a
+        srl a
+        srl a
+        srl a
+        srl a
+        and 1Fh
+        ld l,a
+        ld h,0
+        call print_2dig
+        ld a,':'
+        call vputc
+        
+        ; Extrai minuto (bits 5-10 de C)
+        ld a,c
+        srl a
+        srl a
+        srl a
+        srl a
+        srl a
+        srl a
+        and 3Fh
+        ld l,a
+        ld h,0
+        call print_2dig
+        ret
+
+; Imprime HL como numero decimal com dois digitos (zero-padded)
+print_2dig:
+        ld a,l
+        cp 10
+        jr c,p2d_single
+        ld d,0
+        ld b,10
+p2d_div:
+        sub b
+        inc d
+        cp b
+        jr nc,p2d_div
+        ld c,a
+        ld a,d
+        add a,'0'
+        call vputc
+        ld a,c
+        add a,'0'
+        call vputc
+        ret
+p2d_single:
+        ld a,'0'
+        call vputc
+        ld a,l
+        add a,'0'
+        call vputc
+        ret
 
 ; Linha de informacao do painel: "N files FFFFK"
 draw_info:

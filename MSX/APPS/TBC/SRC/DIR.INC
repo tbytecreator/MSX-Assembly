@@ -60,32 +60,40 @@ fr_st:  ld (ix+P_FREE),l
 
 ; Copia a entrada encontrada (em DMA) para a tabela do painel IX.
 ; Retorna C=1 se a tabela esta cheia.
+; MSX-DOS 1: DMA = byte 0 extra + entrada de diretorio
+; Nomes em +1, tamanho em +29..32, data em +25-26, hora em +23-24
 add_entry:
-        ; MSX-DOS 1: DMA = byte 0 extra + entrada de diretorio (nome em +1, tamanho em +29..32)
-        ld hl,DMA
-        push hl
         ld a,(ix+P_CNT)
         cp MAXENT
         ccf
-        jr nc,ae_ok
-        pop hl
-        ret
-ae_ok:  call entry_addr
-        ex de,hl
-        pop hl
-        push hl
-        inc hl
+        ret nc
+        
+        ; Obtem endereco da entrada destino
+        call entry_addr
+        
+        ; Copia nome (DMA+1 -> entrada+0, 11 bytes)
+        ld de,DMA+1
         ld bc,11
         ldir
-        pop hl
-        ld bc,29
-        add hl,bc
+        
+        ; Copia tamanho (DMA+29 -> entrada+11, 4 bytes)
+        ld de,DMA+29
         ld bc,4
         ldir
-        call entry_addr
-        ld bc,15
-        add hl,bc
+        
+        ; Copia data (DMA+25 -> entrada+15, 2 bytes)
+        ld de,DMA+25
+        ld bc,2
+        ldir
+        
+        ; Copia hora (DMA+23 -> entrada+17, 2 bytes)
+        ld de,DMA+23
+        ld bc,2
+        ldir
+        
+        ; Zera marcador (entrada+19)
         ld (hl),0
+        
         inc (ix+P_CNT)
         or a
         ret
