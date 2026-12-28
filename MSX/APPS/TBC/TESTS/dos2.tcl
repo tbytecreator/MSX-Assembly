@@ -75,6 +75,63 @@ proc shows {label wanted} {
     }
 }
 
+# Janela de progresso: contador, nome, celulas cheias da barra e percentual
+proc progress {} {
+    global panel_width
+    set x [expr {$panel_width - 16}]
+    set full 0
+    # celula cheia = espaco em video inverso
+    foreach byte [bytes 12 $x 26] {if {$byte == 160} {incr full}}
+    return [list [string trim [text 10 [expr {$panel_width + 4}] 12]] \
+        [string trim [text 11 $x 12]] $full \
+        [string trim [text 12 [expr {$x + 27}] 4]]]
+}
+
+proc symbol {name} {
+    set file [open $::env(TBC_SYM)]
+    regexp -line "^$name\\s+EQU 0(\[0-9A-F\]+)H" [read $file] -> address
+    close $file
+    return 0x$address
+}
+
+# A BIOS tambem passa pelos enderecos da pagina 0: o script so roda se os bytes
+# em memoria forem os do TBC.
+proc on_routine {name script} {
+    set address [symbol $name]
+    set file [open [file rootname $::env(TBC_SYM)].COM rb]
+    seek $file [expr {$address - 0x100}]
+    set code [read $file 8]
+    close $file
+    debug set_bp $address {} [list if_tbc $address $code $script]
+}
+
+proc if_tbc {address code script} {
+    if {[debug read_block memory $address 8] eq $code} {uplevel #0 $script}
+}
+
+# frames: a janela no inicio de cada item; final: antes de reler os paineis
+proc watch_progress {} {
+    forget_progress
+    on_routine prog_item {lappend ::frames [progress]}
+    on_routine reload_all {
+        set ::final [progress]
+        set ::final_screen [screen]
+    }
+}
+
+proc forget_progress {} {
+    set ::frames {}
+    set ::final {}
+    set ::final_screen {}
+}
+
+proc saw {label frame} {
+    global errors
+    if {[lsearch -exact $::frames $frame] < 0} {
+        lappend errors "$label: no frame '$frame' in '$::frames'"
+    }
+}
+
 # F7 = SHIFT+F2 e F8 = SHIFT+F3 (linha 6: bit 0 = SHIFT, 6 = F2, 7 = F3)
 proc press_f7 {} {
     keymatrixdown 6 0x41
@@ -122,6 +179,7 @@ after time 40 {
 }
 
 set steps {
+        {watch_progress}
         {check "header" [text 0 0 [string length "\[TByteCreator Commander\] $system_name"]] "\[TByteCreator Commander\] $system_name"}
         {shows "keybar" $keybar}
         {check "folders first" [panel 0 3] {SUB/ TREE/ A.TXT}}
@@ -155,6 +213,7 @@ set steps {
         {}
         {}
         {check "tree removed" [panel 0 2] {SUB/ A.TXT}}
+        {check "RmDir progress" $final {46/46 TREE 26 100%}}
         {check "other panel back to root" [path [right]] ""}
         {check "other panel reread after RmDir" [panel [right] 2] {SUB/ A.TXT}}
         {type "\x0b"}
@@ -234,6 +293,7 @@ set steps {
         {type "y"}
         {}
         {check "copied to root" [lsearch -inline [panel [right] 8] BIG.BIN] BIG.BIN}
+        {check "single file: no window" [string first "Copying" $final_screen] -1}
         {type "3"}
         {type "y"}
         {shows "overwrite asked" "Overwrite?"}
@@ -257,6 +317,7 @@ set steps {
         {check "right back at root" [path [right]] ""}
         {type "\t"}
         {check "marks kept" [panel 0 3] {../ BIG.BIN* D.TXT*}}
+        {forget_progress}
         {type "3"}
         {type "y"}
         {shows "marked: overwrite asked" "Overwrite?"}
@@ -264,6 +325,8 @@ set steps {
         {}
         {}
         {check "marked copied to root" [lsearch -inline [panel [right] 10] D.TXT] D.TXT}
+        {saw "half copied" {1/2 BIG.BIN 13 50%}}
+        {check "copy progress" $final {2/2 D.TXT 26 100%}}
         {check "source kept" [panel 0 3] {../ BIG.BIN D.TXT}}
         {type "\x0b"}
         {type "\x1f"}
@@ -271,10 +334,13 @@ set steps {
         {type "\x1f"}
         {type " "}
         {check "marked for delete" [panel 0 3] {../ BIG.BIN* D.TXT*}}
+        {forget_progress}
         {type "5"}
         {type "y"}
         {}
         {check "deleted in folder only" [panel 0 2] {../ {}}}
+        {saw "half deleted" {1/2 BIG.BIN 13 50%}}
+        {check "delete progress" $final {2/2 D.TXT 26 100%}}
         {check "root copy kept" [lsearch -inline [panel [right] 10] BIG.BIN] BIG.BIN}
         {type "\x0b"}
         {type "\r"}

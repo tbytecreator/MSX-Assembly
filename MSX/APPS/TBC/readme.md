@@ -122,6 +122,28 @@ As ações usam as teclas **1** a **8** e a barra de espaço no teclado principa
 
 ## Operações
 
+### Janela de progresso
+
+Ao copiar ou apagar **2 ou mais itens** (teclas **3**, **5** e **8**), uma
+janela aparece sobre os painéis:
+
+```ascii
+┌──────────────────────────────────┐
+│ Copying...          12/33        │
+│ F8.DAT                           │
+│ █████████................. 36%   │
+└──────────────────────────────────┘
+```
+
+Ela mostra os itens concluídos e o total, o nome do item atual, a barra e o
+percentual. Com `Deleting...` no título quando está apagando. Nas pastas, cada
+arquivo e cada subpasta (vazia ou não) conta como um item; antes de começar,
+aparece `Counting files...` enquanto o conteúdo é contado. A barra avança a
+cada item concluído, não durante a cópia de um único arquivo grande. Com um só
+item a janela de progresso não aparece. Se surgir uma pergunta ou um erro, a
+caixa correspondente toma o lugar da janela, que volta se a operação
+continuar.
+
 ### ENTER - Entrar em pasta ou executar
 
 Sobre uma pasta, abre o seu conteúdo no painel ativo. A entrada `..` volta à

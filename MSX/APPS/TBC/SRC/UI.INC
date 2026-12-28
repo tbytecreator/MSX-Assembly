@@ -597,6 +597,7 @@ modal_box:
         push hl
         xor a
         ld (INV),a
+        ld (PROG_SHOWN),a               ; outra caixa cobre a de progresso
         ld d,9
         ld a,(PANWIDTH)
         sub 18
@@ -684,6 +685,160 @@ ay_n:   call draw_all
         ret
 ay_y:   call draw_all
         xor a
+        ret
+
+; --- Janela de progresso (copiar e apagar varios itens) --------------------
+; Caixa modal com titulo e "feitos/total", o nome do item atual e a barra.
+; So aparece quando ha 2 itens ou mais.
+
+; HL = titulo. Zera os contadores.
+prog_begin:
+        ld (PROG_TITLE),hl
+        ld hl,0
+        ld (PROG_TOTAL),hl
+        ld (PROG_DONE),hl
+        xor a
+        ld (PROG_SHOWN),a
+        ret
+
+prog_add:
+        ld hl,(PROG_TOTAL)
+        inc hl
+        ld (PROG_TOTAL),hl
+        ret
+
+; Aviso enquanto o conteudo das pastas e contado.
+prog_counting:
+        ld hl,(PROG_TITLE)
+        call modal_box
+        call vputs
+        ld d,11
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call gotoxy
+        ld hl,s_counting
+        jp vputs
+
+; HL = nome de 11 bytes do proximo item.
+prog_fcb_item:
+        ld de,INBUF
+        call name_to_str
+        ld hl,INBUF
+; HL = "NOME.EXT",0 do proximo item.
+prog_item:
+        ld (PROG_NAME),hl
+prog_draw:
+        ld hl,(PROG_TOTAL)
+        ld de,2
+        or a
+        sbc hl,de
+        ret c
+        ld a,(PROG_SHOWN)
+        or a
+        jr nz,pg_count
+        ld hl,(PROG_TITLE)
+        call modal_box
+        call vputs
+        ld a,1
+        ld (PROG_SHOWN),a
+pg_count:
+        xor a
+        ld (INV),a
+        ld d,10
+        ld a,(PANWIDTH)
+        add a,4
+        ld e,a
+        call prog_field
+        ld hl,(PROG_DONE)
+        call print_dec
+        ld a,'/'
+        call vputc
+        ld hl,(PROG_TOTAL)
+        call print_dec
+        ld d,11
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call prog_field
+        ld hl,(PROG_NAME)
+        call vputs
+        ld b,PROG_CELLS
+        call prog_scale
+        ld c,a                          ; celulas preenchidas
+        ld d,12
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call gotoxy
+        ld a,c
+        or a
+        jr z,pg_rest                    ; vfill com B=0 escreveria 256
+        ld b,a
+        ld a,80h                        ; espaco invertido = bloco cheio
+        ld (INV),a
+        ld a,' '
+        call vfill
+        xor a
+        ld (INV),a
+pg_rest:
+        ld a,PROG_CELLS
+        sub c
+        jr z,pg_percent
+        ld b,a
+        ld a,'.'
+        call vfill
+pg_percent:
+        ld a,' '
+        call vputc
+        ld b,100
+        call prog_scale
+        ld l,a
+        ld h,0
+        call print_dec
+        ld a,'%'
+        jp vputc
+
+; D = linha, E = coluna: limpa 12 colunas e volta ao inicio delas.
+prog_field:
+        call gotoxy
+        ld b,12
+        ld a,' '
+        call vfill
+        jp gotoxy
+
+; Conclui o item atual e atualiza a janela.
+prog_done:
+        ld hl,(PROG_DONE)
+        ld de,(PROG_TOTAL)
+        or a
+        sbc hl,de
+        add hl,de
+        jp nc,prog_draw                 ; nunca passa do total
+        inc hl
+        ld (PROG_DONE),hl
+        jp prog_draw
+
+; B = escala (1..255) -> A = PROG_DONE * B / PROG_TOTAL, sem estourar 16 bits
+prog_scale:
+        ld hl,0                         ; resto
+        ld c,0                          ; quociente
+pg_scale:
+        ld de,(PROG_DONE)
+        add hl,de
+        ld de,(PROG_TOTAL)
+        jr c,pg_over
+        sbc hl,de
+        jr nc,pg_one
+        add hl,de
+        jr pg_step
+pg_over:
+        or a
+        sbc hl,de
+pg_one: inc c
+pg_step:
+        djnz pg_scale
+        ld a,c
         ret
 
 ; HL = prompt. Edita INBUF (ate 12 caracteres, maiusculas).

@@ -6,6 +6,7 @@
 proc pause {} {}
 
 set steps {
+    {watch_progress}
     {type "\t"}
     {type "\r"}
     {check "right in DEST" [path [right]] "\\DEST"}
@@ -86,6 +87,7 @@ set steps {
     {pause}
     {check "marked copied" [panel [right] 4] {../ OTHER/ TREE/ Z.TXT}}
     {check "marks cleared" [panel 0 4] {DEST/ NEST/ OTHER/ TREE/}}
+    {check "folders progress" $final {33/33 Z.TXT 26 100%}}
 
     {type "\x0b"}
     {type "\x1f"}
@@ -119,6 +121,7 @@ set steps {
     {type "y"}
     {pause}
     {check "copied to another drive" [panel [right] 2] {OTHER/ {}}}
+    {check "one folder progress" $final {2/2 X.TXT 26 100%}}
     {type "\x1f"}
     {type "3"}
     {type "y"}

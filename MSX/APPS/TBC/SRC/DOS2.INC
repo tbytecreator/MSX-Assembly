@@ -413,6 +413,10 @@ op_rmdir:
         ex de,hl
         ld hl,INBUF
         call copy_str
+        ld hl,s_deleting
+        call prog_begin
+        call prog_counting
+        call count_tree
 rm_scan:
         call search_all
 rm_entry:
@@ -426,11 +430,14 @@ rm_entry:
         ld a,(FIB+FIB_ATTR)
         and ATTR_DIR
         jr nz,rm_descend
+        ld hl,FIB+FIB_NAME
+        call prog_item
         ld de,FIB
         ld c,F_ERASE
         call bdos
         or a
         jr nz,rm_fail
+        call prog_done
 rm_next:
         ld c,F_FNEXT
         call rm_find
@@ -452,11 +459,23 @@ rm_descend:
 rm_empty:
         cp E_NOFIL
         jr nz,rm_fail
+        call rm_end
+rm_name:                                ; nome da pasta a apagar
+        dec hl
+        ld a,(hl)
+        cp ':'
+        jr z,rm_named
+        cp K_BSLASH
+        jr nz,rm_name
+rm_named:
+        inc hl
+        call prog_item
         ld de,PATHBUF
         ld c,F_ERASE
         call bdos
         or a
         jr nz,rm_fail
+        call prog_done
         call rm_end                     ; sobe um nivel, se houver
 rm_up:  dec hl
         ld a,(hl)
@@ -465,7 +484,7 @@ rm_up:  dec hl
         cp K_BSLASH
         jr nz,rm_up
         ld (hl),0
-        jr rm_scan
+        jp rm_scan
 rm_fail:
         call show_dos_error
         jp reload_all                   ; parte do conteudo pode ter sido apagada
@@ -643,28 +662,35 @@ fp_name:
 ; Acrescenta "\" e o nome do FIB ao caminho em HL. C=1 se ficar longo demais.
 append_name:
         push hl
+        call add_name
+        pop hl
+; C=1 (ja avisado) se o caminho em HL passa de CP_MAXPATH.
+check_len:
+        call path_fits
+        ret nc
+        ld a,E_PLONG
+        call show_dos_error
+        scf
+        ret
+
+; Acrescenta "\" e o nome do FIB ao caminho em HL.
+add_name:
         call str_end
         ld (hl),K_BSLASH
         inc hl
         ex de,hl
         ld hl,FIB+FIB_NAME
-        call copy_str
-        pop hl
-; C=1 (ja avisado) se o caminho em HL passa de CP_MAXPATH.
-check_len:
-        ld b,0
-cl_l:   ld a,(hl)
+        jp copy_str
+
+; C=1 se o caminho em HL passa de CP_MAXPATH.
+path_fits:
+        push hl
+        call str_end
+        pop de
         or a
-        jr z,cl_end
-        inc hl
-        inc b
-        jr cl_l
-cl_end: ld a,CP_MAXPATH
-        cp b
-        ret nc
-        ld a,E_PLONG
-        call show_dos_error
-        scf
+        sbc hl,de
+        ld a,CP_MAXPATH
+        cp l
         ret
 
 ; Retira o ultimo nome do caminho em HL; retorna HL apontando para ele.
@@ -687,9 +713,12 @@ copy_tree:
         call rm_end
         ld a,l
         ld (CPTOP),a
+        ld hl,INBUF
+        call prog_item
         ld a,ATTR_DIR
         call make_dir
         ret c
+        call prog_done
 ct_scan:
         call search_all
 ct_entry:
@@ -714,10 +743,13 @@ ct_down:
         ld hl,CPDST
         call append_name
         ret c
+        ld hl,FIB+FIB_NAME
+        call prog_item
         ld a,(FIB+FIB_ATTR)
         and ATTR_DIR+ATTR_HIDDEN
         call make_dir
         ret c
+        call prog_done
         jr ct_scan
 ct_level:
         cp E_NOFIL
@@ -728,24 +760,76 @@ ct_level:
         ret z                           ; acabou a pasta escolhida (C=0)
         ld hl,CPDST
         call cut_name
+        call tree_up                    ; volta a subpasta ja copiada
+        or a
+        jr z,ct_next
+ct_error:
+        call show_dos_error
+        scf
+        ret
+
+; Sobe um nivel em PATHBUF e refaz a busca ate a subpasta de onde saiu.
+; A = 0 se a encontrou, senao o erro.
+tree_up:
         ld hl,PATHBUF
         call cut_name
         ld de,INBUF
         call copy_str
         call search_all
-ct_find:                                ; volta a subpasta ja copiada
-        or a
-        jr nz,ct_error
+tu_l:   or a
+        ret nz
         ld hl,FIB+FIB_NAME
         ld de,INBUF
         call str_eq
-        jr z,ct_next
+        ret z
         ld c,F_FNEXT
         call rm_find
-        jr ct_find
-ct_error:
-        call show_dos_error
-        scf
+        jr tu_l
+
+; Soma ao total do progresso a pasta de PATHBUF e tudo o que ha nela, sem
+; alterar nada. Um erro so encerra a contagem: a propria operacao o mostra.
+count_tree:
+        call prog_add
+        call rm_end
+        ld a,l
+        ld (CPTOP),a
+tc_scan:
+        call search_all
+tc_entry:
+        or a
+        jr nz,tc_level
+        ld a,(FIB+FIB_NAME)
+        cp '.'                          ; "." e ".."
+        jr z,tc_next
+        call prog_add
+        ld a,(FIB+FIB_ATTR)
+        and ATTR_DIR
+        jr z,tc_next
+        ld hl,PATHBUF
+        call add_name
+        ld hl,PATHBUF
+        call path_fits
+        jr c,tc_stop
+        jr tc_scan
+tc_next:
+        ld c,F_FNEXT
+        call rm_find
+        jr tc_entry
+tc_level:
+        cp E_NOFIL
+        jr nz,tc_stop
+        call rm_end
+        ld a,(CPTOP)
+        cp l
+        ret z
+        call tree_up
+        or a
+        jr z,tc_next
+tc_stop:                                ; devolve PATHBUF a pasta inicial
+        ld a,(CPTOP)
+        ld l,a
+        ld h,PATHBUF/256
+        ld (hl),0
         ret
 
 ; A = atributos. Cria a pasta CPDST ou aproveita a existente. C=1 se falhou.
@@ -766,6 +850,8 @@ copy_handle:
         ld hl,CPDST
         call append_name
         ret c
+        ld hl,FIB+FIB_NAME
+        call prog_item
         ld de,FIB
         ld a,1                          ; sem escrita
         ld c,F_HOPEN
@@ -820,6 +906,7 @@ ch_eof:
         call close_in
         ld hl,CPDST
         call cut_name
+        call prog_done
         or a
         ret
 ch_no_create:

@@ -36,6 +36,9 @@ s_rmwarn:   defb "ALL its contents will be erased!",0
 s_rmsel:    defb "Select a folder to remove.",0
 s_samedir:  defb "Both panels show the same folder.",0
 s_dirtag:   defb "<DIR>",0
+s_copying:  defb "Copying...",0
+s_deleting: defb "Deleting...",0
+s_counting: defb "Counting files...",0
 s_allfiles: defb "*.*"
 s_empty:    defb 0
 s_parent:   defb "..         "          ; 11 bytes, como um nome de entrada

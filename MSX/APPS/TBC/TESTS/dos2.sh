@@ -68,7 +68,8 @@ run_openmsx() {
     local system=$1 width=$2
     shift 2
     timeout 120 flatpak run --env=TBC_TEST_DIR="$tmp" --env=TBC_SYSTEM="$system" \
-        --env=TBC_WIDTH="$width" ${steps:+--env=TBC_STEPS="$steps"} \
+        --env=TBC_WIDTH="$width" --env=TBC_SYM="$PWD/.dist/TBC.sym" \
+        ${steps:+--env=TBC_STEPS="$steps"} \
         --command=openmsx org.openmsx.openMSX "$@" -script "$PWD/TESTS/dos2.tcl"
 }
 

@@ -311,64 +311,29 @@ op_delete:
         ld ix,(ACTIVE)
         call panel_chdir
         jp nz,show_dos_error
-        call count_selected
-        or a
-        jr nz,odb_multi
-        ld ix,(ACTIVE)
-        ld a,(ix+P_CUR)
-        ld (SO_I),a
-        jr odb_single
-odb_multi:
-        ld ix,(ACTIVE)
-        ld a,(ix+P_CNT)
-        ld (SO_J),a
-odb_loop:
-        ld a,(SO_J)
-        or a
-        jr z,odb_done_all
-        dec a
-        ld (SO_J),a
-        ld (SO_I),a
-        call entry_addr
-        ld bc,15
-        add hl,bc
-        ld a,(hl)
-        and 1
-        jr z,odb_next
-odb_delete_entry:
-        ld a,(SO_I)
-        call entry_addr
+        ld hl,s_deleting
+        call prog_begin
+        call count_items
+        call item_first
+od_loop:
+        jp c,reload_all
+        call item_is_dir                ; HL = entrada, IX = painel ativo
         ld a,(ix+P_DRV)
         ld de,FCB1
         call fcb_set
+        ld hl,FCB1+1
+        call prog_fcb_item
         ld de,FCB1
         ld c,F_DELETE
         call bdos
         inc a
-        jr nz,odb_next
+        jr nz,od_next
         ld hl,s_edel
         call show_msg
-        ld ix,(ACTIVE)                  ; show_msg redesenha e altera IX
-odb_next:
-        jr odb_loop
-odb_done_all:
-        jp reload_all
-odb_single:
-        ld ix,(ACTIVE)
-        ld a,(SO_I)
-        call entry_addr
-        ld a,(ix+P_DRV)
-        ld de,FCB1
-        call fcb_set
-        ld de,FCB1
-        ld c,F_DELETE
-        call bdos
-        inc a
-        jr nz,od_done
-        ld hl,s_edel
-        call show_msg
-od_done:
-        jp reload_all
+od_next:
+        call prog_done
+        call item_next
+        jr od_loop
 
 ; --- 4: renomear -----------------------------------------------------------
 op_rename:
@@ -486,6 +451,23 @@ in_l:   ld a,(SO_I)
         or a
         ret
 
+; Soma ao total do progresso os itens marcados (ou o do cursor); de cada
+; pasta, ela e todo o seu conteudo.
+count_items:
+        call item_first
+ci_l:   ret c
+        call item_is_dir
+        jr z,ci_file
+        call prog_counting
+        call build_paths                ; o tamanho ja foi conferido
+        call nc,count_tree
+        jr ci_next
+ci_file:
+        call prog_add
+ci_next:
+        call item_next
+        jr ci_l
+
 ; HL = entrada do item atual, IX = painel ativo. NZ se e uma pasta.
 item_is_dir:
         ld ix,(ACTIVE)
@@ -534,6 +516,9 @@ cp_ask: call check_overlap
         ret nz
         call check_existing
         ret nz
+        ld hl,s_copying
+        call prog_begin
+        call count_items
         call item_first
 cp_item:
         jr c,cp_done
@@ -555,6 +540,8 @@ copy_file:
         ld de,CPNAME
         ld bc,11
         ldir
+        ld hl,CPNAME
+        call prog_fcb_item
         call chdir_dst
         jp nz,cp_dos_error
         ld a,(CP_DST)
@@ -573,6 +560,7 @@ copy_file:
         call ask_yn
         scf
         ret nz
+        call prog_draw
         ld a,(CP_DST)
         ld hl,CPNAME
         ld de,FCB2
@@ -646,6 +634,7 @@ cp_nc:  ld hl,(CP_N)
         sbc hl,de
         jr z,cp_lp
 cp_end: call cp_close
+        call prog_done
         or a
         ret
 cp_full:

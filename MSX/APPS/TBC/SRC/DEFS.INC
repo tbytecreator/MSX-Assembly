@@ -195,6 +195,11 @@ OSTYPE      equ 8181h       ; OS_DOS1, OS_DOS2 ou OS_NEXTOR
 CPTOP       equ 8182h       ; fim (byte baixo) do caminho da pasta copiada
 CPHIN       equ 8183h       ; "handle" do arquivo de origem
 CPHOUT      equ 8184h       ; "handle" do arquivo de destino
+PROG_TOTAL  equ 8185h       ; (word) itens a copiar ou apagar
+PROG_DONE   equ 8187h       ; (word) itens concluidos
+PROG_TITLE  equ 8189h       ; (word) titulo da janela de progresso
+PROG_NAME   equ 818Bh       ; (word) nome do item atual, terminado em 0
+PROG_SHOWN  equ 818Dh       ; 1 se a moldura da janela esta na tela
 TMPENT      equ 8190h       ; ENT_SZ bytes (usado na ordenacao)
 CPDST       equ 81B0h       ; caminho de destino na copia de pastas (80 bytes)
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2304 bytes
@@ -208,3 +213,4 @@ RAM_END     equ 0A600h
 FIB         equ DMA         ; usado so durante a leitura de diretorio
 
 COPYSZ      equ 4096        ; bytes por bloco na copia
+PROG_CELLS  equ 26          ; largura da barra de progresso

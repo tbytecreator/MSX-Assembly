@@ -27,7 +27,9 @@ do visualizador.
 
 `make test-dos2` (também chamado por `make test`) exercita MkDir, RmDir,
 navegação e operações em subpastas; um segundo roteiro (`TESTS/dos2copy.tcl`)
-testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Como os
+testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Os dois
+conferem a janela de progresso com um breakpoint, usando os endereços de
+`.dist/TBC.sym`. Como os
 arquivos de sistema não são distribuídos, informe onde estão; sem as variáveis,
 o teste é pulado:
 
@@ -190,6 +192,15 @@ exibe uma mensagem sem sair do programa. Sem `/1`, o vetor de login do BDOS
 Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
+
+Copiar e apagar 2 ou mais itens (`3`, `5` e `8`) mostra a mesma caixa com o
+progresso (`prog_*` em `UI.INC`). `PROG_TOTAL` é calculado antes de começar:
+`count_items` soma os itens marcados e `count_tree` percorre cada pasta sem
+alterá-la (arquivos, subpastas e a própria pasta). Cada item chama
+`prog_item` (nome) e, ao terminar, `prog_done`. `modal_box` zera
+`PROG_SHOWN`, por isso a moldura é refeita depois de `Overwrite?` ou de uma
+mensagem de erro. A célula cheia da barra é um espaço em vídeo inverso, e
+`prog_scale` calcula células e percentual sem estourar 16 bits.
 O visualizador prefere o arquivo sob o cursor se estiver marcado; senão usa
 o primeiro arquivo marcado ou, sem marcações, a entrada sob o cursor.
 O modo texto usa 23 linhas por página: 920 bytes em 40 colunas ou 1840 em
@@ -266,7 +277,7 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 ## Mapa de memória
 
 ```ascii
-0100h        código (≈7,5 KB)
+0100h        código (≈8 KB)
 8000h-81FFh  variáveis, painéis, FCBs, DMA/FIB, buffers pequenos e o caminho de
              destino da cópia de pastas (ver DEFS.INC)
 8200h/8B00h  tabelas de entradas dos painéis (2,25 KB cada)
