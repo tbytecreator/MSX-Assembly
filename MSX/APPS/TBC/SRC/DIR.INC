@@ -120,9 +120,13 @@ ae_zero:
         ldir
         
         ; Zera marcador (na posição 19)
-        ; DE agora aponta para a posição 19 na entrada
+        ; Calcula diretamente entrada+19
+        ld a,(ix+P_CNT)
+        call entry_addr
+        ld bc,ENT_MARK
+        add hl,bc
         xor a
-        ld (de),a
+        ld (hl),a
         
         inc (ix+P_CNT)
         or a
