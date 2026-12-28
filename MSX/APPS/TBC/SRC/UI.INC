@@ -260,19 +260,29 @@ pe_mark:
         ld c,(hl)
         call print_date
         
+        ; Preenche com espaços até coluna 60 (para alinhar tamanho à direita)
+        ; Já usou: 8 (nome) + 1 (ponto) + 3 (ext) + 1 (marca) + 1 (espaço) + 8 (data) = 22
+        ; Precisa preencher: 60 - 22 = 38 espaços
+        ld a,' '
+        ld b,38
+        call vfill
+        jr pe_print_size
+        
 pe_size:
+        ; Preenche com espaços até coluna 20 (para alinhar tamanho à direita em modo 40 cols)
+        ; Já usou: 8 (nome) + 1 (ponto) + 3 (ext) + 1 (marca) = 13
+        ; Precisa preencher: 20 - 13 = 7 espaços
+        ld a,' '
+        ld b,7
+        call vfill
+        
+pe_print_size:
+        ; tamanho em KB = (tam + 1023) >> 10
+        ; D e E ainda apontam para a entrada
         ld h,d
         ld l,e
         ld bc,11
         add hl,bc
-        ld a,(PANWIDTH)
-        cp 20
-        jr z,pe_size_start
-        ld a,' '
-        ld b,20
-        call vfill
-pe_size_start:
-        ; tamanho em KB = (tam + 1023) >> 10
         ld e,(hl)
         inc hl
         ld d,(hl)
