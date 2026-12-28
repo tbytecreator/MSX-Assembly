@@ -61,73 +61,26 @@ fr_st:  ld (ix+P_FREE),l
 ; Copia a entrada encontrada (em DMA) para a tabela do painel IX.
 ; Retorna C=1 se a tabela esta cheia.
 ; MSX-DOS 1: DMA = byte 0 extra + entrada de diretorio
-; Nomes em +1, tamanho em +29..32, data em +25-26, hora em +23-24
+; (nome em +1, data em +25..26, tamanho em +29..32)
 add_entry:
-        ld hl,DMA
-        push hl
         ld a,(ix+P_CNT)
         cp MAXENT
         ccf
-        jr nc,ae_ok
-        pop hl
-        ret
-ae_ok:  call entry_addr
-        ex de,hl
-        
-        ; Zera toda a entrada (20 bytes)
-        ld bc,ENT_SZ
-        xor a
-ae_zero:
-        ld (de),a
-        inc de
-        dec bc
-        ld a,b
-        or c
-        jr nz,ae_zero
-        
-        ; Volta DE para o início da entrada
-        ld a,(ix+P_CNT)
+        ret c
         call entry_addr
         ex de,hl
-        
-        pop hl
-        push hl
-        inc hl
+        ld hl,DMA+1
         ld bc,11
         ldir
-        pop hl
-        push hl
-        ld bc,29
-        add hl,bc
-        ld bc,4
+        ld hl,DMA+29
+        ld c,4
         ldir
-        
-        ; Copia data (DMA+25-26)
-        ; DE já aponta para a posição 15 na entrada (após nome + tamanho)
-        pop hl
-        push hl
-        ld bc,25
-        add hl,bc
-        ld bc,2
+        xor a                           ; ENT_MARK
+        ld (de),a
+        inc de
+        ld hl,DMA+25                    ; ENT_DATE
+        ld c,2
         ldir
-        
-        ; Copia hora (DMA+23-24)
-        ; DE já aponta para a posição 17 na entrada (após data)
-        pop hl
-        ld bc,23
-        add hl,bc
-        ld bc,2
-        ldir
-        
-        ; Zera marcador (na posição 19)
-        ; Calcula diretamente entrada+19
-        ld a,(ix+P_CNT)
-        call entry_addr
-        ld bc,ENT_MARK
-        add hl,bc
-        xor a
-        ld (hl),a
-        
         inc (ix+P_CNT)
         or a
         ret

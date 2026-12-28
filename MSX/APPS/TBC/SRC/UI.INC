@@ -230,11 +230,9 @@ pe3:    ld a,(hl)
         call vputc
         inc hl
         djnz pe3
-        pop de
-        ld h,d
-        ld l,e
-        ld bc,19
-        add hl,bc
+        pop de                          ; DE = entrada
+        ld hl,ENT_MARK
+        add hl,de
         ld a,(hl)
         or a
         ld a,'*'
@@ -242,47 +240,28 @@ pe3:    ld a,(hl)
         ld a,' '
 pe_mark:
         call vputc
-        
-        ; Imprime data/hora (apenas em modo 80 colunas)
         ld a,(PANWIDTH)
-        cp 80
-        jr nz,pe_size
+        cp 20
+        jr z,pe_size
+        ; 80 colunas: 6 espacos + data (8) + 6 espacos
         ld a,' '
-        call vputc
-        
-        ; Extrai e imprime data
-        ld h,d
-        ld l,e
-        ld bc,15
-        add hl,bc
-        ld b,(hl)
+        ld b,6
+        call vfill
+        push de
+        ld hl,ENT_DATE
+        add hl,de
+        ld e,(hl)
         inc hl
-        ld c,(hl)
+        ld d,(hl)
         call print_date
-        
-        ; Preenche com espaços até coluna 60 (para alinhar tamanho à direita)
-        ; Já usou: 8 (nome) + 1 (ponto) + 3 (ext) + 1 (marca) + 1 (espaço) + 8 (data) = 22
-        ; Precisa preencher: 60 - 22 = 38 espaços
+        pop de
         ld a,' '
-        ld b,38
+        ld b,6
         call vfill
-        jr pe_print_size
-        
 pe_size:
-        ; Preenche com espaços até coluna 20 (para alinhar tamanho à direita em modo 40 cols)
-        ; Já usou: 8 (nome) + 1 (ponto) + 3 (ext) + 1 (marca) = 13
-        ; Precisa preencher: 20 - 13 = 7 espaços
-        ld a,' '
-        ld b,7
-        call vfill
-        
-pe_print_size:
+        ld hl,ENT_SIZE
+        add hl,de
         ; tamanho em KB = (tam + 1023) >> 10
-        ; D e E ainda apontam para a entrada
-        ld h,d
-        ld l,e
-        ld bc,11
-        add hl,bc
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -318,71 +297,47 @@ pe5:    call num4
         ld a,'K'
         jp vputc
 
-; Formata data DOS (BC = data/hora) como DD/MM/YY HH:MM
-; Data em BC: B = data (YYYYYMMD DDDDHMMM), C = hora (HHHHHMMM MMMSSSSS)
+; DE = data DOS -> DD/MM/AA. Preserva DE.
+; bits 0-4 = dia, 5-8 = mes, 9-15 = ano - 1980
 print_date:
-        push bc
-        
-        ; Extrai dia (bits 0-4 de B)
-        ld a,b
+        ld a,e
         and 1Fh
-        ld l,a
-        ld h,0
         call print_2dig
         ld a,'/'
         call vputc
-        
-        ; Extrai mes (bits 5-8: bits 5-7 de B e bit 0 de C)
-        ld a,b
-        srl a
-        srl a
-        srl a
-        srl a
-        srl a
-        ld l,a
-        ld h,0
-        call print_2dig
-        ld a,'/'
-        call vputc
-        
-        ; Extrai ano (bits 9-15 de B: bits 1-7 de C)
-        ld a,c
-        srl a
-        and 7Fh
-        ld l,a
-        ld h,0
-        call print_2dig
-        
-        pop bc
-        ret
-
-; Imprime HL como numero decimal com dois digitos (zero-padded)
-print_2dig:
-        ld a,l
-        cp 10
-        jr c,p2d_single
-        ld d,0
-        ld b,10
-p2d_div:
-        sub b
-        inc d
-        cp b
-        jr nc,p2d_div
-        ld c,a
         ld a,d
-        add a,'0'
+        rra                             ; bit alto do mes -> carry
+        ld a,e
+        rra
+        rrca
+        rrca
+        rrca
+        rrca
+        and 0Fh
+        call print_2dig
+        ld a,'/'
+        call vputc
+        ld a,d
+        srl a
+        add a,80                        ; dois ultimos digitos de 1980+ano
+pd_year:
+        cp 100
+        jr c,print_2dig
+        sub 100
+        jr pd_year
+
+; A = 0..99 -> dois digitos. Altera BC.
+print_2dig:
+        ld b,'0'-1
+p2d_l:  inc b
+        sub 10
+        jr nc,p2d_l
+        add a,'0'+10
+        ld c,a
+        ld a,b
         call vputc
         ld a,c
-        add a,'0'
-        call vputc
-        ret
-p2d_single:
-        ld a,'0'
-        call vputc
-        ld a,l
-        add a,'0'
-        call vputc
-        ret
+        jp vputc
 
 ; Linha de informacao do painel: "N files FFFFK"
 draw_info:
@@ -420,10 +375,13 @@ draw_info:
 entry_addr:
         ld l,a
         ld h,0
+        ld e,l
+        ld d,h
         add hl,hl
         add hl,hl
         add hl,hl
-        add hl,hl
+        add hl,de                       ; indice * 9
+        add hl,hl                       ; indice * ENT_SZ (18)
         ld e,(ix+P_ENT)
         ld d,(ix+P_ENT+1)
         add hl,de

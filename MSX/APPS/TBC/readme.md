@@ -56,6 +56,8 @@ vira a unidade A: e `DOS/B` a unidade B:.
   também é destacada.
 - Cada linha mostra o nome, a extensão e o tamanho em KB (arredondado para
   cima).
+- Em 80 colunas, a linha mostra também a data do arquivo (DD/MM/AA). É a data
+  da última modificação: o MSX-DOS 1 não guarda a data de criação.
 - Na base de cada painel ficam a quantidade de arquivos e o espaço livre.
 - A última linha da tela é a barra de teclas.
 

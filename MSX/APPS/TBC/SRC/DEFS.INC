@@ -77,7 +77,7 @@ CH_V        equ 8
 ; --- Layout da tela (40 ou 80 colunas x 24) -------------------------------
 PAN_ROWS    equ 18          ; linhas de arquivos visiveis
 MAXENT      equ 128         ; maximo de entradas por painel
-ENT_SZ      equ 20          ; bytes por entrada: nome(11) tamanho(4) data(2) hora(2) +1
+ENT_SZ      equ 18          ; bytes por entrada: nome(11) tamanho(4) marca(1) data(2)
 
 ; --- Estrutura do painel ---------------------------------------------------
 P_DRV       equ 0           ; unidade (1=A:)
@@ -88,12 +88,10 @@ P_X         equ 4           ; coluna inicial na tela
 P_ENT       equ 5           ; (word) ponteiro para a tabela de entradas
 P_FREE      equ 7           ; (word) espaco livre em KB
 
-; --- Deslocamentos na entrada (ENT_SZ=20) -----------------------------------
-ENT_NAME    equ 0           ; nome do arquivo (11 bytes)
+; --- Deslocamentos na entrada ----------------------------------------------
 ENT_SIZE    equ 11          ; tamanho (4 bytes)
-ENT_DATE    equ 15          ; data DOS (2 bytes)
-ENT_HORA    equ 17          ; hora DOS (2 bytes)
-ENT_MARK    equ 19          ; marcador diretorio (+1 byte)
+ENT_MARK    equ 15          ; marca de selecao (0 ou 1)
+ENT_DATE    equ 16          ; data DOS da ultima modificacao (2 bytes)
 
 ; --- FCB -------------------------------------------------------------------
 FCB_LEN     equ 37
@@ -123,7 +121,6 @@ FCB1        equ 8040h
 FCB2        equ 8070h
 DMA         equ 80A0h       ; 128 bytes
 INBUF       equ 8120h       ; 16 bytes
-TMPENT      equ 8130h       ; 20 bytes (expandido para novo ENT_SZ)
 CPNAME      equ 8140h       ; 11 bytes
 NEWNAME     equ 8150h       ; 11 bytes
 SCRWIDTH    equ 8160h       ; 40 ou 80 colunas
@@ -142,10 +139,11 @@ VWHEXPTR    equ 8173h       ; (word) inicio da linha no buffer
 VWHEXADDR   equ 8175h       ; (dword) endereco da linha hexadecimal
 VWSIZE      equ 8179h       ; (dword) tamanho do arquivo
 VWNEXT      equ 817Dh       ; (dword) inicio da proxima pagina
-ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2560 bytes (128*20)
-ENT1        equ 8C00h       ; segunda tabela de entradas (8200h + 0xA00)
-COPYBUF     equ 9600h       ; 4096 bytes (8C00h + 0xA00)
-FNKSAVE     equ 0A600h      ; copia de F1-F10 (160 bytes)
-RAM_END     equ 0A6A0h      ; limite superior do programa
+TMPENT      equ 8190h       ; ENT_SZ bytes (usado na ordenacao)
+ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2304 bytes
+ENT1        equ 8B00h
+COPYBUF     equ 9400h       ; 4096 bytes
+FNKSAVE     equ 0A400h      ; copia de F1-F10 (160 bytes)
+RAM_END     equ 0A500h
 
 COPYSZ      equ 4096        ; bytes por bloco na copia

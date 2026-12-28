@@ -106,7 +106,7 @@ col 0..19 ou 0..39    painel esquerdo
 col 20..39 ou 40..79  painel direito
 linha 0               nome do programa à esquerda e RAM livre à direita
 linha 1               borda superior + unidade (invertida se painel ativo)
-linhas 2-19           arquivos (NOME.EXT e tamanho em KB)
+linhas 2-19           arquivos (NOME.EXT, tamanho em KB e, em 80 colunas, data)
 linha 20              separador
 linha 21              "N files LIVRE K"
 linha 22              borda inferior
@@ -114,7 +114,7 @@ linha 23              barra de teclas ou instruções do visualizador
 ```
 
 O cabeçalho mostra a RAM livre da TPA em KB inteiros, calculada a partir do
-topo em `0006h` menos `RAM_END` (`A300h`). O valor é alinhado à direita,
+topo em `0006h` menos `RAM_END` (`A500h`). O valor é alinhado à direita,
 separado do título por espaços, e não inclui a área reservada pelo TBC, a
 memória do MSX-DOS ou a VRAM.
 
@@ -161,8 +161,10 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 
 - Cada painel (`P_*` em `DEFS.INC`): unidade, contagem, cursor, topo, coluna,
   ponteiro da tabela e espaço livre.
-- Tabela de entradas: até 128 × 16 bytes (nome 11, tamanho 4, 1 reservado),
-  ordenada por nome (inserção) após a leitura.
+- Tabela de entradas: até 128 × 18 bytes (`ENT_SZ`: nome 11, tamanho 4, marca
+  de seleção 1, data DOS 2), ordenada por nome (inserção) após a leitura.
+  `entry_addr` multiplica o índice por `ENT_SZ` e precisa acompanhar qualquer
+  mudança nesse valor.
 - Listagem: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS `1Bh`
   (assume setor de 512 bytes).
 - Cópia: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
@@ -187,11 +189,11 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 ```ascii
 0100h        código (≈2,9 KB)
 8000h-80FFh  variáveis, painéis, FCBs, DMA, buffers pequenos (ver DEFS.INC)
-8200h/8A00h  tabelas de entradas dos painéis (2 KB cada)
-9200h        buffer de cópia/visualização (4 KB)
+8200h/8B00h  tabelas de entradas dos painéis (2,25 KB cada)
+9400h        buffer de cópia/visualização (4 KB)
 ```
 
-O programa verifica no início se a TPA chega a `RAM_END` (A300h).
+O programa verifica no início se a TPA chega a `RAM_END` (A500h).
 
 ## Estado e limitações conhecidas
 

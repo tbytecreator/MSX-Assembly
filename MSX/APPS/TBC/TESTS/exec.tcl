@@ -28,7 +28,7 @@ after time 15 {
         after time 2 {
             snapshot drive
             debug write memory 0x8012 $cursor
-            log "entry=[binary encode hex [debug read_block memory [expr {0x8C00 + $cursor * 20}] 11]]"
+            log "entry=[binary encode hex [debug read_block memory [expr {0x8B00 + $cursor * 18}] 11]]"
             type "\r"
             after time 4 {
                 snapshot enter
