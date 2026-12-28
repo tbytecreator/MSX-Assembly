@@ -63,35 +63,48 @@ fr_st:  ld (ix+P_FREE),l
 ; MSX-DOS 1: DMA = byte 0 extra + entrada de diretorio
 ; Nomes em +1, tamanho em +29..32, data em +25-26, hora em +23-24
 add_entry:
+        ld hl,DMA
+        push hl
         ld a,(ix+P_CNT)
         cp MAXENT
         ccf
-        ret nc
-        
-        ; Obtem endereco da entrada destino
-        call entry_addr
-        
-        ; Copia nome (DMA+1 -> entrada+0, 11 bytes)
-        ld de,DMA+1
+        jr nc,ae_ok
+        pop hl
+        ret
+ae_ok:  call entry_addr
+        ex de,hl
+        pop hl
+        push hl
+        inc hl
         ld bc,11
         ldir
-        
-        ; Copia tamanho (DMA+29 -> entrada+11, 4 bytes)
-        ld de,DMA+29
+        pop hl
+        push hl
+        ld bc,29
+        add hl,bc
         ld bc,4
         ldir
         
-        ; Copia data (DMA+25 -> entrada+15, 2 bytes)
-        ld de,DMA+25
+        ; Copia data (DMA+25-26)
+        ; DE já aponta para a posição 15 na entrada (após nome + tamanho)
+        pop hl
+        push hl
+        ld bc,25
+        add hl,bc
         ld bc,2
         ldir
         
-        ; Copia hora (DMA+23 -> entrada+17, 2 bytes)
-        ld de,DMA+23
+        ; Copia hora (DMA+23-24)
+        ; DE já aponta para a posição 17 na entrada (após data)
+        pop hl
+        ld bc,23
+        add hl,bc
         ld bc,2
         ldir
         
-        ; Zera marcador (entrada+19)
+        ; Zera marcador (na posição 19)
+        ; DE agora aponta para a posição 19 na entrada
+        ex de,hl
         ld (hl),0
         
         inc (ix+P_CNT)
