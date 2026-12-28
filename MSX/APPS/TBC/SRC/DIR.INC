@@ -119,6 +119,11 @@ ae_zero:
         ld bc,2
         ldir
         
+        ; Zera marcador (na posição 19)
+        ; DE agora aponta para a posição 19 na entrada
+        xor a
+        ld (de),a
+        
         inc (ix+P_CNT)
         or a
         ret

@@ -243,14 +243,11 @@ pe3:    ld a,(hl)
 pe_mark:
         call vputc
         
-        ; Imprime data/hora (20 colunas apenas em modo 80 colunas)
-        ld a,(PANWIDTH)
-        cp 80
-        jr nz,pe_size
+        ; Imprime data
         ld a,' '
         call vputc
         
-        ; Extrai e imprime data (HL = entrada + 17 = hora, precisa ir para 15 = data)
+        ; Extrai e imprime data
         ld h,d
         ld l,e
         ld bc,15
