@@ -600,40 +600,30 @@ cp_o1:  call chdir_dst
 cp_o2:  ld hl,1
         ld (FCB1+FCB_REC),hl
         ld (FCB2+FCB_REC),hl
-        ld hl,0
-        ld (CP_POS),hl
-        ld (CP_POS+2),hl
-cp_lp:  ld de,COPYBUF
+        ld de,COPYBUF
         ld c,F_SETDMA
         call bdos
-        call set_rnd
-        ld de,FCB1
+        ; as operacoes em bloco avancam sozinhas o registro aleatorio dos FCBs
+cp_lp:  call xb_reset
+cp_rd:  ld de,FCB1
         ld hl,COPYSZ
         ld c,F_RDBLK
         call bdos
-        ld a,h
-        or l
-        jr z,cp_end
-        ld (CP_N),hl
+        call xb_put
+        jr z,cp_rd
+cp_wr:  call xb_get
+        jr c,cp_more
         ld de,FCB2
         ld c,F_WRBLK
         call bdos
         or a
         jr nz,cp_full
-        ld hl,(CP_N)
-        ld de,(CP_POS)
-        add hl,de
-        ld (CP_POS),hl
-        jr nc,cp_nc
-        ld hl,(CP_POS+2)
-        inc hl
-        ld (CP_POS+2),hl
-cp_nc:  ld hl,(CP_N)
-        ld de,COPYSZ
+        jr cp_wr
+cp_more:
+        ld a,(XB_EOF)
         or a
-        sbc hl,de
         jr z,cp_lp
-cp_end: call cp_close
+        call cp_close
         call prog_done
         or a
         ret
@@ -659,15 +649,6 @@ cp_close:
         ld de,FCB2
         ld c,F_CLOSE
         jp bdos
-
-set_rnd:
-        ld hl,(CP_POS)
-        ld (FCB1+FCB_RND),hl
-        ld (FCB2+FCB_RND),hl
-        ld hl,(CP_POS+2)
-        ld (FCB1+FCB_RND+2),hl
-        ld (FCB2+FCB_RND+2),hl
-        ret
 
 ; Torna atual a pasta de origem (painel ativo) ou de destino (o outro).
 chdir_src:
@@ -707,7 +688,9 @@ vw_file:
         jr nz,vw_ok
         ld hl,s_eopen
         jp show_msg
-vw_ok:  ld hl,1
+vw_ok:  ld hl,0
+        ld (VWC),hl
+        ld hl,1
         ld (FCB1+FCB_REC),hl
         ld hl,(FCB1+16)
         ld (VWSIZE),hl
@@ -879,21 +862,131 @@ ve_found:
         ld a,b
         jp entry_addr
 
-; Le VWPAGESZ bytes a partir de VWPOS, retornando VWN.
+; Le VWPAGESZ bytes a partir de VWPOS para COPYBUF, retornando VWN.
+; O trecho do arquivo que cabe na memoria auxiliar e lido do disco uma so vez.
 vw_read:
-        ld de,COPYBUF
-        ld c,F_SETDMA
-        call bdos
+        ld hl,(EXT_CHUNKS)
+        ld a,h
+        or l
+        jp z,vw_disk
+        ; VWEND = menor entre VWPOS+VWPAGESZ e o tamanho do arquivo
+        ld hl,(VWPOS)
+        ld de,(VWPAGESZ)
+        add hl,de
+        ld (VWEND),hl
+        ld hl,(VWPOS+2)
+        jr nc,vr_high
+        inc hl
+vr_high:
+        ld (VWEND+2),hl
+        ld hl,(VWSIZE)
+        ld de,(VWEND)
+        or a
+        sbc hl,de
+        ld hl,(VWSIZE+2)
+        ld de,(VWEND+2)
+        sbc hl,de
+        jr nc,vr_length
+        ld hl,(VWSIZE)
+        ld (VWEND),hl
+        ld hl,(VWSIZE+2)
+        ld (VWEND+2),hl
+vr_length:
+        ld hl,(VWEND)
+        ld de,(VWPOS)
+        or a
+        sbc hl,de
+        ld (VWN),hl
+        ld hl,(VWEND+2)
+        ld de,(VWPOS+2)
+        sbc hl,de
+        jr c,vr_none
+        ld hl,(VWN)
+        ld a,h
+        or l
+        ret z
+        ; lotes necessarios: (VWEND-1) / 4096 + 1
+        ld hl,(VWEND)
+        ld de,(VWEND+2)
+        ld a,h
+        or l
+        dec hl
+        jr nz,vr_minus
+        dec de
+vr_minus:
+        ld a,d
+        or a
+        jr nz,vw_disk
+        ld l,h
+        ld h,e
+        ld b,4
+vr_shift:
+        srl h
+        rr l
+        djnz vr_shift
+        inc hl
+        ex de,hl
+        ld hl,(EXT_CHUNKS)
+        or a
+        sbc hl,de
+        jr c,vw_disk                    ; alem da memoria auxiliar
+vr_load:
+        ld hl,(VWC)
+        or a
+        sbc hl,de
+        jr nc,vr_copy
+        push de
+        ld hl,(VWC)
+        call chunk_pos
+        ld hl,(EXTPOS)
+        ld (FCB1+FCB_RND),hl
+        ld a,(EXTPOS+2)
+        ld l,a
+        ld h,0
+        ld (FCB1+FCB_RND+2),hl
+        ld hl,COPYSZ
+        call vw_block
+        ld b,h
+        ld c,l
+        ld hl,COPYBUF
+        call ext_store
+        ld hl,(VWC)
+        inc hl
+        ld (VWC),hl
+        pop de
+        jr vr_load
+vr_copy:
+        ld hl,(VWPOS)
+        ld (EXTPOS),hl
+        ld a,(VWPOS+2)
+        ld (EXTPOS+2),a
+        ld bc,(VWN)
+        ld hl,COPYBUF
+        jp ext_load
+vr_none:
+        ld hl,0
+        ld (VWN),hl
+        ret
+vw_disk:
         ld hl,(VWPOS)
         ld (FCB1+FCB_RND),hl
         ld hl,(VWPOS+2)
         ld (FCB1+FCB_RND+2),hl
-        ld de,FCB1
         ld hl,(VWPAGESZ)
-        ld c,F_RDBLK
-        call bdos
+        call vw_block
         ld (VWN),hl
         ret
+
+; Le HL bytes do FCB1 para COPYBUF. Retorna HL = bytes lidos.
+vw_block:
+        push hl
+        ld de,COPYBUF
+        ld c,F_SETDMA
+        call bdos
+        pop hl
+        ld de,FCB1
+        ld c,F_RDBLK
+        jp bdos
 
 ; Extensoes conhecidas ou qualquer byte nao textual (ASCII + controles comuns).
 vw_detect:

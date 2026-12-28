@@ -13,7 +13,7 @@ proc text {n x len} {
 # Nomes (com a marca de selecao) das cinco primeiras linhas do painel
 proc panel {x} {
     set result {}
-    for {set row 3} {$row < 8} {incr row} {
+    for {set row 4} {$row < 9} {incr row} {
         lappend result [string trim [text $row [expr {$x + 1}] 8]][string trim [text $row [expr {$x + 13}] 1]]
     }
     return $result
@@ -32,8 +32,8 @@ proc order {label expected {x 0}} {
 
 # Borda superior: indicador de ordem a esquerda, unidade a direita
 proc title {label sort drive {x 0}} {
-    check "$label indicator" [text 1 [expr {$x + 1}] 10] " $sort "
-    check "$label drive" [text 1 [expr {$x + 15}] 4] " $drive "
+    check "$label indicator" [text 2 [expr {$x + 1}] 10] " $sort "
+    check "$label drive" [text 2 [expr {$x + 15}] 4] " $drive "
 }
 
 proc run {steps} {
@@ -55,7 +55,8 @@ after time 15 {
         {order "name" {A B C D E}}
         {title "name" "Name A-Z" "B:"}
         {title "right panel" "Name A-Z" "A:" 20}
-        {check "gap below title" [string trim [text 2 1 18][text 2 21 18]] ""}
+        {check "blank line under header" [string trim [text 1 0 40]] ""}
+        {check "gap below title" [string trim [text 3 1 18][text 3 21 18]] ""}
         {type "6"}
         {check "dialog" [string first "Sort: N=Name" [text 10 0 40]] 4}
         {type "n"}

@@ -72,6 +72,11 @@ CMD_MAX     equ 12CEh       ; limite superior do programa
 ; --- BIOS / variaveis de sistema -------------------------------------------
 CALSLT      equ 001Ch       ; chamada inter-slot (existe na pagina 0 do DOS)
 RDSLT       equ 000Ch
+ENASLT      equ 0024h       ; troca o slot de uma pagina (DOS)
+HOKVLD      equ 0FB20h      ; bit 0: ha BIOS estendida
+EXTBIO      equ 0FFCAh
+RAMAD0      equ 0F341h      ; slots da RAM do DOS, paginas 0 a 3
+RAMAD1      equ 0F342h
 MSXVER      equ 002Dh       ; versao na ROM principal: 0=MSX 1, 1+=MSX 2
 INITXT      equ 006Ch       ; SCREEN 0 (largura definida por LINL40)
 DSPFNK      equ 00CFh
@@ -84,6 +89,16 @@ CNSDFG      equ 0F3DEh
 FORCLR      equ 0F3E9h
 BAKCLR      equ 0F3EAh
 BDRCLR      equ 0F3EBh
+
+; --- Memory Mapper e MegaRAM -----------------------------------------------
+MAP_P1      equ 0FDh        ; segmento da mapper na pagina 1
+MEGA_PORT   equ 8Eh         ; OUT: troca de paginas; IN: permite gravar
+EXT_MEGA    equ 40h         ; em EXT_TAB, marca o slot de uma MegaRAM
+; Deslocamentos nas rotinas de mapper do DOS 2
+MAP_ALL_SEG equ 00h
+MAP_FRE_SEG equ 03h
+MAP_PUT_P1  equ 1Eh
+MAP_GET_P1  equ 21h
 
 ; --- VDP -------------------------------------------------------------------
 VDP_DATA    equ 98h
@@ -117,8 +132,9 @@ CH_RT       equ 7
 CH_V        equ 8
 
 ; --- Layout da tela (40 ou 80 colunas x 24) -------------------------------
-PAN_ROW0    equ 3           ; linha da tela do primeiro arquivo (a 2 fica em branco)
-PAN_ROWS    equ 17          ; linhas de arquivos visiveis
+PAN_TOP     equ 2           ; borda superior dos paineis (a linha 1 fica em branco)
+PAN_ROW0    equ PAN_TOP+2   ; primeiro arquivo (antes dele, a linha do caminho)
+PAN_ROWS    equ 16          ; linhas de arquivos visiveis
 MAXENT      equ 128         ; maximo de entradas por painel
 ENT_SZ      equ 18          ; bytes por entrada: nome(11) tamanho(4) marca(1) data(2)
 
@@ -162,8 +178,6 @@ INLEN       equ 8026h
 CP_SRC      equ 8027h
 CP_DST      equ 8028h
 ILPROMPT    equ 8029h       ; (word)
-CP_N        equ 802Bh       ; (word)
-CP_POS      equ 802Dh       ; (dword)
 PN_DST      equ 8031h       ; (word)
 CURROW      equ 8033h
 VWN         equ 8034h       ; (word)
@@ -209,7 +223,28 @@ FNKSAVE     equ 0A400h      ; copia de F1-F10 (160 bytes)
 PATH0       equ 0A500h      ; diretorio do painel esquerdo (64 bytes)
 PATH1       equ 0A540h      ; diretorio do painel direito (64 bytes)
 PATHBUF     equ 0A580h      ; "X:\caminho" ou mensagem de erro (80 bytes)
-RAM_END     equ 0A600h
+EXT_TAB     equ 0A600h      ; EXT_MAX x (slot, numero do bloco de 16 KB)
+EXT_MAX     equ 512         ; 8 MB; multiplo de 256
+EXT_VARS    equ EXT_TAB+EXT_MAX*2
+EXT_BLOCKS  equ EXT_VARS    ; (word) blocos de 16 KB disponiveis
+EXT_CHUNKS  equ EXT_VARS+2  ; (word) os mesmos em lotes de 4 KB
+MAP_JUMP    equ EXT_VARS+4  ; (word) rotinas de mapper do sistema; 0 = nao ha
+EXTPOS      equ EXT_VARS+6  ; (3 bytes) posicao na memoria auxiliar
+XF_STORE    equ EXT_VARS+9
+XF_SEG      equ EXT_VARS+10
+XF_SLOT     equ EXT_VARS+11
+XF_NUM      equ EXT_VARS+12
+PRB_SLOT    equ EXT_VARS+13 ; slot examinado na deteccao
+XF_ADDR     equ EXT_VARS+14 ; (word)
+XF_LEN      equ EXT_VARS+16 ; (word)
+XF_N        equ EXT_VARS+18 ; (word)
+XB_N        equ EXT_VARS+20 ; (word) lotes guardados na copia
+XB_I        equ EXT_VARS+22 ; (word) proximo lote a gravar
+XB_LAST     equ EXT_VARS+24 ; (word) tamanho do ultimo lote
+XB_EOF      equ EXT_VARS+26
+VWC         equ EXT_VARS+28 ; (word) lotes do arquivo visualizado em cache
+VWEND       equ EXT_VARS+30 ; (dword) fim da pagina pedida ao visualizador
+RAM_END     equ EXT_VARS+40h
 FIB         equ DMA         ; usado so durante a leitura de diretorio
 
 COPYSZ      equ 4096        ; bytes por bloco na copia

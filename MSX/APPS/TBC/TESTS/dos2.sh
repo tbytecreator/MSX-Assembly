@@ -129,8 +129,8 @@ make_hd() {
 steps=
 make_files "$tmp/expected"
 make_copy_files "$tmp/copy"
-# conteudo aleatorio maior que o buffer de copia
-head -c 10000 /dev/urandom > "$tmp/copy/TREE/BIG.BIN"
+# conteudo aleatorio maior que a memoria auxiliar do teste de copia no Nextor
+head -c 40000 /dev/urandom > "$tmp/copy/TREE/BIG.BIN"
 
 if [[ -n ${TBC_DOS2_DIR:-} ]]; then
     make_files "$tmp/diskA"
@@ -175,6 +175,8 @@ if [[ -n ${TBC_NEXTOR_DIR:-} ]]; then
     mattrib -i "$tmp/copy.img@@1M" +r +h +s ::/TREE/DEEP/F2.DAT
     steps=$PWD/TESTS/dos2copy.tcl
     rm "$tmp/result-nextor.txt"
+    # com 160 KB a copia nao cabe de uma vez na memoria auxiliar
+    nextor[-1]=$(realpath -m --relative-to="$HOME/.openMSX/share/extensions" TESTS/ram160k)
     run_openmsx nextor 40 "${nextor[@]}" -command "hda {$tmp/copy.img}"
     mkdir "$tmp/result-copy"
     mcopy -s -n -i "$tmp/copy.img@@1M" '::*' "$tmp/result-copy/"

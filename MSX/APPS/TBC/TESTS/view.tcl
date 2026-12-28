@@ -89,6 +89,7 @@ after time 15 {
                             type "\x1b"
                             step {
                                 check panels [string first "TByteCreator Commander" [row 0]] 1
+                                check blank-line [row 1] [string repeat " " $width]
                                 open_entry 0
                                 step {
                                     type " "

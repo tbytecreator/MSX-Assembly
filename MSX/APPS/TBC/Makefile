@@ -15,10 +15,15 @@ test: all
 	bash TESTS/view.sh
 	bash TESTS/exec.sh
 	bash TESTS/sort.sh
+	bash TESTS/mem.sh
 	bash TESTS/dos2.sh
 
 test-view: all
 	bash TESTS/view.sh
+
+# Memory Mapper e MegaRAM (MSX-DOS 1).
+test-mem: all
+	bash TESTS/mem.sh
 
 # MSX-DOS 2 e Nextor: veja as variaveis no inicio de TESTS/dos2.sh.
 test-dos2: all
@@ -27,4 +32,4 @@ test-dos2: all
 clean:
 	rm -f $(OUT)/TBC.COM $(OUT)/TBC.sym
 
-.PHONY: all run test test-view test-dos2 clean
+.PHONY: all run test test-view test-mem test-dos2 clean

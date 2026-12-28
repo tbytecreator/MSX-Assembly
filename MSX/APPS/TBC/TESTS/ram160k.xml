@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<!DOCTYPE msxconfig SYSTEM 'msxconfig2.dtd'>
+<!-- Mapper minima para o Nextor: sobra pouca memoria auxiliar e a copia de
+     pastas e feita em varios lotes -->
+<msxconfig>
+  <info>
+    <name>Memory Mapper (160 kB)</name>
+    <manufacturer>TBC tests</manufacturer>
+    <code/>
+    <release_year/>
+    <description>160 kB memory mapper cartridge.</description>
+    <type>RAM expansion</type>
+  </info>
+  <devices>
+    <primary slot="any">
+      <secondary slot="any">
+        <MemoryMapper id="160k External RAM">
+          <mem base="0x0000" size="0x10000"/>
+          <size>160</size>
+        </MemoryMapper>
+      </secondary>
+    </primary>
+  </devices>
+</msxconfig>

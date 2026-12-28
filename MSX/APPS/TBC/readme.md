@@ -13,6 +13,32 @@ Commander, para **MSX 1 ou superior com MSX-DOS 1, MSX-DOS 2 ou Nextor**.
 - O TBC seleciona automaticamente 80 colunas em MSX 2 e superiores, ou
   40 colunas em MSX 1. A detecção usa a versão informada pela BIOS; expansões
   de vídeo de 80 colunas para MSX 1 não são detectadas.
+- **Memory Mapper** e **MegaRAM** são opcionais. Se houver, o TBC os detecta e
+  usa automaticamente.
+
+## Memory Mapper e MegaRAM
+
+Ao iniciar, o TBC procura Memory Mappers (internas ou em cartucho) e MegaRAMs
+em todos os slots. A memória encontrada acelera as operações que movem dados:
+
+- **Copiar** (**3**): lê o máximo que couber na memória extra antes de gravar
+  no destino, para arquivos e pastas. O disco alterna menos entre origem e
+  destino e, com um só drive, há menos trocas de disquete.
+- **Visualizar** (**2**): o que já foi lido do arquivo fica na memória extra, e
+  voltar ou avançar páginas não relê o disco. Um arquivo de texto é carregado
+  inteiro ao abrir; o que passar do tamanho da memória extra é lido do disco.
+
+Listar, ordenar, renomear, apagar e criar pastas não transferem dados de
+arquivos e funcionam como antes.
+
+A quantidade mostrada no cabeçalho soma a memória extra livre à RAM da TPA. Não
+é preciso configurar nada.
+
+> **Atenção:** o conteúdo da MegaRAM é sobrescrito. Não use o TBC enquanto ela
+> guardar algo que você queira manter, como um RAMDISK. O mesmo vale, no
+> MSX-DOS 1 sem rotinas de mapper, para programas residentes que guardem dados
+> em segmentos da mapper. No DOS 2 e no Nextor, o TBC só usa segmentos livres:
+> o `RAMDISK` é preservado.
 
 ## Instalação e execução
 
@@ -39,6 +65,7 @@ vira a unidade A: e `DOS/B` a unidade B:.
 
 ```ascii
 [TByteCreator Commander] DOS1   RAM: 12K
+
 ┌ Name A-Z ──── A: ┐┌ Name A-Z ──── B: ┐
 │                  ││                  │
 │AUTOEXEC.BAT    1K││TESTE1  .TXT    1K│
@@ -56,6 +83,7 @@ do tamanho, e a barra ganha as teclas 7 e 8 (em 40 colunas elas aparecem como
 
 ```ascii
 [TByteCreator Commander] Nextor RAM: 12K
+
 ┌ Name A-Z ──── A: ┐┌ Name A-Z ──── A: ┐
 │\JOGOS            ││                  │
 │..           <DIR>││JOGOS        <DIR>│
@@ -72,7 +100,10 @@ do tamanho, e a barra ganha as teclas 7 e 8 (em 40 colunas elas aparecem como
 - O título fica na coluna inicial, seguido do sistema detectado (`DOS1`,
   `DOS2` ou `Nextor`), e a RAM livre fica alinhada à direita do
   cabeçalho, em KB inteiros. É a memória da TPA acima da área reservada pelo
-  TBC; não inclui a RAM de vídeo nem a memória do MSX-DOS ou do TBC.
+  TBC mais a memória livre da Memory Mapper e da MegaRAM (por exemplo,
+  `RAM: 522K` com uma MegaRAM de 512 KB); não inclui a RAM de vídeo nem a
+  memória do MSX-DOS ou do TBC. No Nextor em 40 colunas, a partir de 1000 KB o
+  rótulo é abreviado para `R:`.
 - A borda superior de cada painel mostra, à esquerda, a ordem em uso
   (`Name A-Z`, `Name Z-A`, `Date New`, `Date Old`, `Size Max` ou `Size Min`)
   e, à direita, a unidade.

@@ -22,7 +22,7 @@ proc text {row x len} {
 proc panel {x count} {
     global panel_width
     set result {}
-    for {set row 3} {$row < 3 + $count} {incr row} {
+    for {set row 4} {$row < 4 + $count} {incr row} {
         set name [string trim [text $row [expr {$x + 1}] 8]]
         set ext [string trim [text $row [expr {$x + 10}] 3]]
         if {$ext ne ""} {append name ".$ext"}
@@ -34,9 +34,9 @@ proc panel {x count} {
 }
 
 proc cursor {x} {
-    for {set row 3} {$row < 20} {incr row} {
+    for {set row 4} {$row < 20} {incr row} {
         if {[lindex [bytes $row [expr {$x + 1}] 1] 0] >= 128} {
-            return [lindex [panel $x [expr {$row - 2}]] end]
+            return [lindex [panel $x [expr {$row - 3}]] end]
         }
     }
     return ""
@@ -49,7 +49,7 @@ proc right {} {
 
 proc path {x} {
     global panel_width
-    return [string trim [text 2 [expr {$x + 1}] [expr {$panel_width - 2}]]]
+    return [string trim [text 3 [expr {$x + 1}] [expr {$panel_width - 2}]]]
 }
 
 proc screen {} {

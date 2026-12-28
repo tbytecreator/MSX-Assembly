@@ -25,6 +25,13 @@ paginação e modo texto. Os discos de teste são temporários e não alteram
 `DOS/A` nem `DOS/B`. Use `make test-view` para executar apenas os testes
 do visualizador.
 
+`make test-mem` (também chamado por `make test`) testa a memória auxiliar no
+MSX-DOS 1: sem periférico, MegaRAM de 16 KB (`TESTS/megaram16.xml`, que força
+vários lotes) e de 512 KB, mapper externa, as duas em um expansor de slot, um
+MSX2 e a mapper interna do turbo R. Confere blocos detectados, cabeçalho,
+páginas do visualizador nas fronteiras de 4, 8 e 16 KB e os arquivos copiados
+byte a byte.
+
 `make test-dos2` (também chamado por `make test`) exercita MkDir, RmDir,
 navegação e operações em subpastas; um segundo roteiro (`TESTS/dos2copy.tcl`)
 testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Os dois
@@ -110,6 +117,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
 | `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
 | `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios, MkDir e RmDir (DOS 2 e Nextor)  |
+| `SRC/MEM.INC`   | Memory Mapper e MegaRAM: detecção, transferências e cópia em lotes  |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
 | `make80.sh`     | Mesmo fluxo no openMSX com MSX turbo R                              |
@@ -147,9 +155,10 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 col 0..19 ou 0..39    painel esquerdo
 col 20..39 ou 40..79  painel direito
 linha 0               nome do programa e sistema à esquerda, RAM livre à direita
-linha 1               borda superior: ordem à esquerda e unidade à direita (invertida se painel ativo)
-linha 2               caminho da pasta (vazia na raiz)
-linhas 3-19           17 entradas (NOME.EXT, tamanho em KB ou <DIR> e, em 80 colunas, data)
+linha 1               em branco
+linha 2               borda superior: ordem à esquerda e unidade à direita (invertida se painel ativo)
+linha 3               caminho da pasta (vazia na raiz)
+linhas 4-19           16 entradas (NOME.EXT, tamanho em KB ou <DIR> e, em 80 colunas, data)
 linha 20              separador
 linha 21              "N files LIVRE K"
 linha 22              borda inferior
@@ -157,9 +166,11 @@ linha 23              barra de teclas ou instruções do visualizador
 ```
 
 O cabeçalho mostra a RAM livre da TPA em KB inteiros, calculada a partir do
-topo em `0006h` menos `RAM_END` (`A600h`). O valor é alinhado à direita,
+topo em `0006h` menos `RAM_END` (`AA40h`), somada a 16 KB por bloco da memória
+auxiliar (`EXT_BLOCKS`). O valor é alinhado à direita,
 separado do título por espaços, e não inclui a área reservada pelo TBC, a
-memória do MSX-DOS ou a VRAM.
+memória do MSX-DOS ou a VRAM. Com o sistema `Nextor` em 40 colunas sobram 9
+caracteres; a partir de 1000 KB o rótulo `RAM: ` vira `R:`.
 
 ### Teclado
 
@@ -258,13 +269,46 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 - Listagem no DOS 1: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS
   `1Bh` (assume setor de 512 bytes).
 - Cópia de arquivos marcados ou sob o cursor: BDOS `27h/26h` (bloco aleatório, registro de 1 byte, blocos de 4096
-  bytes) com posição de 32 bits mantida em `CP_POS`; preserva o tamanho exato.
+  bytes); o DOS avança o registro aleatório de cada FCB, o que preserva o
+  tamanho exato. A origem é lida em lotes até encher a memória auxiliar
+  (`xb_put`) e só então o destino é gravado (`xb_get`); sem memória auxiliar,
+  cada lote é o próprio `COPYBUF`. A cópia de pastas usa o mesmo esquema.
 - Execução: o COMMAND.COM 1.11 do MSX-DOS 1 fica na página indicada pelo byte
   alto de `0006h` menos `14h`. O TBC confere a assinatura `COMMAND` e os
   pontos de entrada antes de usar o FCB do shell. `.COM` e `.EXE` usam o
   carregador binário Z80 do shell; `.BAT` registra o arquivo no shell e volta
   ao DOS para processá-lo. O programa selecionado é aberto com BDOS `0Fh`
   na unidade do painel, com registro de 1 byte e sem argumentos.
+
+### Memória auxiliar (Mapper e MegaRAM)
+
+`mem_init` (`MEM.INC`) monta em `EXT_TAB` uma lista de blocos de 16 KB (slot e
+número; até 512 blocos, 8 MB). O bit 6 do slot (`EXT_MEGA`) marca a MegaRAM.
+
+- **Com rotinas de mapper** (`EXTBIO`, dispositivo 4): DOS 2, Nextor e também o
+  turbo R em modo DOS 1. Todos os segmentos livres de todas as mappers são
+  alocados com `ALL_SEG`, como segmentos de usuário. O DOS 2 os libera ao sair;
+  no DOS 1 são devolvidos logo após a consulta (`FRE_SEG`), pois ninguém mais
+  aloca enquanto o TBC roda. Não presuma que os segmentos acima de 3 estejam
+  livres: no turbo R o kernel usa dois deles mesmo no DOS 1.
+- **Sem rotinas de mapper**: cada slot e subslot é testado pela página 1,
+  gravando o número de cada segmento (porta `0FDh`) e contando os distintos.
+  Nos slots onde o DOS roda (`RAMAD0..3`), os segmentos 0 a 3 são a TPA. Vale a
+  convenção da BIOS: o segmento 2 fica na página 1.
+- **MegaRAM**: `OUT (8Eh)` põe no modo de troca de páginas (gravar em
+  `4000h` escolhe a página de 8 KB) e `IN (8Eh)` no modo de escrita. É
+  reconhecida por aceitar gravação só no modo de escrita. Fora das
+  transferências fica no modo de troca, protegida contra gravação.
+- Slots que começam com `AB` (cartuchos e interfaces) não são testados.
+
+As transferências (`ext_store`/`ext_load`) usam a página 1 como janela, trocando
+o slot com `ENASLT` e o segmento ou a página, e a devolvem antes de retornar.
+Por isso **o código precisa terminar antes de `4000h`** (o PASMO recusa a
+montagem) e o buffer na RAM principal não pode estar na página 1. Nenhuma
+chamada ao BDOS é feita com a página 1 trocada.
+
+O visualizador guarda o arquivo na memória auxiliar em lotes de 4 KB, na ordem
+(`VWC` é a quantidade), e lê do disco o que passar dela.
 
 ### Convenções do código
 
@@ -277,19 +321,27 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 ## Mapa de memória
 
 ```ascii
-0100h        código (≈8 KB)
+0100h        código (≈9 KB; precisa terminar antes de 4000h)
+4000h-7FFFh  janela da memória auxiliar
 8000h-81FFh  variáveis, painéis, FCBs, DMA/FIB, buffers pequenos e o caminho de
              destino da cópia de pastas (ver DEFS.INC)
 8200h/8B00h  tabelas de entradas dos painéis (2,25 KB cada)
 9400h        buffer de cópia/visualização (4 KB)
 A400h        cópia das teclas de função
 A500h        caminhos dos painéis e buffer de caminho/erro
+A600h        tabela de blocos da memória auxiliar (1 KB)
+AA00h        variáveis da memória auxiliar
 ```
 
-O programa verifica no início se a TPA chega a `RAM_END` (A600h).
+O programa verifica no início se a TPA chega a `RAM_END` (AA40h).
 
 ## Estado e limitações conhecidas
 
+- A memória auxiliar foi testada somente no openMSX, não em hardware real.
+- O conteúdo da MegaRAM é sobrescrito, inclusive um RAMDISK nela. A MegaRAM
+  Disk (com ROM) não foi testada.
+- Sem rotinas de mapper, o TBC não sabe se um programa residente usa segmentos
+  acima de 3 e os sobrescreve.
 - No openMSX, os modos de 40 e 80 colunas, a paginação do visualizador, o
   diálogo de confirmação e a saída foram exercitados com MSX-DOS 1. As
   operações de arquivos e o funcionamento em hardware real ainda não foram

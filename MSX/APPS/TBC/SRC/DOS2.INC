@@ -873,6 +873,8 @@ ch_created:
         ld a,b
         ld (CPHOUT),a
 ch_loop:
+        call xb_reset
+ch_read:
         ld a,(CPHIN)
         ld b,a
         ld de,COPYBUF
@@ -880,16 +882,29 @@ ch_loop:
         ld c,F_HREAD
         call bdos
         cp E_EOF
-        jr z,ch_eof
-        or a
+        jr nz,ch_got
+        ld hl,0
+        jr ch_put
+ch_got: or a
         jr nz,ch_fail
+ch_put: call xb_put
+        jr z,ch_read
+ch_write:
+        call xb_get                     ; HL = bytes do lote
+        jr c,ch_more
         ld a,(CPHOUT)
         ld b,a
         ld de,COPYBUF
-        ld c,F_HWRITE                   ; HL = bytes lidos
+        ld c,F_HWRITE
         call bdos
         or a
+        jr z,ch_write
+        jr ch_fail
+ch_more:
+        ld a,(XB_EOF)
+        or a
         jr z,ch_loop
+        jr ch_eof
 ch_fail:                                ; apaga o arquivo incompleto
         push af
         call close_out

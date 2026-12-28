@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<!DOCTYPE msxconfig SYSTEM 'msxconfig2.dtd'>
+<!-- MegaRAM minima: forca a copia e o visualizador a passar do seu tamanho -->
+<msxconfig>
+  <info>
+    <name>MegaRAM 16 kB</name>
+    <manufacturer>TBC tests</manufacturer>
+    <code/>
+    <release_year/>
+    <description>16 kB MegaRAM.</description>
+    <type>RAM expansion</type>
+  </info>
+  <devices>
+    <primary slot="any">
+      <secondary slot="any">
+        <MegaRam id="MegaRam">
+          <io base="0x8e" num="1"/>
+          <mem base="0x0000" size="0x10000"/>
+          <size>16</size>
+        </MegaRam>
+      </secondary>
+    </primary>
+  </devices>
+</msxconfig>

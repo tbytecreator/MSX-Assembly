@@ -29,6 +29,7 @@ mem_ok:
         ldir
         call drive_config
         call detect_os
+        call mem_init
 
         ; Detecta a versao na ROM principal, que nao esta mapeada no DOS.
         ld a,(EXPTBL)
@@ -278,6 +279,11 @@ restore_console:
         include "DIR.INC"
         include "OPS.INC"
         include "DOS2.INC"
+        include "MEM.INC"
         include "DATA.INC"
+
+        if $ > 4000h
+        .error codigo nao pode ocupar a pagina 1
+        endif
 
         end start

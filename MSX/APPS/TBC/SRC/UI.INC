@@ -56,6 +56,7 @@ draw_header:
         ld e,a
         call gotoxy
         ld a,(SCRWIDTH)
+        add a,a                         ; linhas 0 e 1
         ld b,a
         ld a,' '
         call vfill
@@ -78,7 +79,8 @@ hd_skip:
 hd_next:
         djnz hd_skip
         call vputs
-        ; KB livres entre a area reservada e o topo da TPA.
+        ; KB livres entre a area reservada e o topo da TPA, mais a memoria
+        ; auxiliar (mapper e MegaRAM).
         ld hl,(0006h)
         ld de,RAM_END
         or a
@@ -86,8 +88,14 @@ hd_next:
         ld a,h
         srl a
         srl a
-        ld l,a
-        ld h,0
+        ld e,a
+        ld d,0
+        ld hl,(EXT_BLOCKS)
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl                       ; 16 KB por bloco
+        add hl,de
         ld b,7                          ; "RAM: " + 1 digito + "K"
         ld de,10
         call ram_digit
@@ -97,13 +105,30 @@ hd_next:
         call ram_digit
         ld de,10000
         call ram_digit
+        ; "Nextor" em 40 colunas so deixa espaco para 9 caracteres
+        ld de,s_ram
+        ld a,(SCRWIDTH)
+        cp 40
+        jr nz,hd_ram
+        ld a,(OSTYPE)
+        cp OS_NEXTOR
+        jr nz,hd_ram
+        ld a,b
+        cp 10
+        jr c,hd_ram
+        ld de,s_ram_short
+        sub 3
+        ld b,a
+hd_ram: push de
         ld a,(SCRWIDTH)
         sub b
         ld e,a
         ld d,0
         push hl
         call gotoxy
-        ld hl,s_ram
+        pop de
+        pop hl
+        push de
         call vputs
         pop hl
         call print_dec
@@ -124,7 +149,7 @@ ram_digit:
 draw_panel:
         xor a
         ld (INV),a
-        ld d,1
+        ld d,PAN_TOP
         ld a,CH_TL
         ld c,CH_TR
         call draw_hline
@@ -208,7 +233,7 @@ dh_line:
 ; Borda superior: ordem do painel junto ao canto esquerdo e unidade junto ao
 ; canto direito (invertida se o painel esta ativo)
 draw_title:
-        ld d,1
+        ld d,PAN_TOP
         ld e,(ix+P_X)
         inc e
         call gotoxy
@@ -229,7 +254,7 @@ draw_title:
         call vputs
         ld a,' '
         call vputc
-        ld d,1
+        ld d,PAN_TOP
         ld a,(PANWIDTH)
         add a,(ix+P_X)
         sub 5
