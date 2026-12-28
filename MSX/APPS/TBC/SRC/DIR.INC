@@ -85,7 +85,7 @@ add_entry:
         or a
         ret
 
-; Ordena as entradas do painel IX por nome (insercao)
+; Ordena as entradas do painel IX conforme P_SORT (insercao)
 sort_entries:
         ld a,(ix+P_CNT)
         cp 2
@@ -107,10 +107,9 @@ so_inner:
         dec a
         call entry_addr
         ld de,TMPENT
-        call cmp11
-        jr c,so_place
-        jr z,so_place
-        ld a,(SO_J)             ; cmp11 avancou HL: recalcula a origem
+        call sort_after
+        jr nc,so_place
+        ld a,(SO_J)
         dec a
         call entry_addr
         push hl
@@ -137,14 +136,91 @@ so_place:
         jr c,so_loop
         ret
 
-; 6: ordena alfabeticamente as entradas do painel ativo
+; 6: escolhe a ordem do painel ativo; repetir o criterio inverte o sentido
 op_sort:
-        ld ix,(ACTIVE)
+        ld hl,s_sort
+        call modal_box
+        call vputs
+        ld d,12
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call gotoxy
+        ld hl,s_cancel
+        call vputs
+os_key: call wait_key
+        cp K_ESC
+        jp z,draw_all
+        and 0DFh                        ; maiuscula
+        ld b,SORT_NAME
+        cp 'N'
+        jr z,os_set
+        ld b,SORT_DATE
+        cp 'D'
+        jr z,os_set
+        ld b,SORT_SIZE
+        cp 'S'
+        jr nz,os_key
+os_set: ld ix,(ACTIVE)
+        ld a,(ix+P_SORT)
+        and SORT_REV-1
+        cp b
+        ld a,b
+        jr nz,os_store
+        ld a,(ix+P_SORT)
+        xor SORT_REV
+os_store:
+        ld (ix+P_SORT),a
         call sort_entries
         xor a
         ld (ix+P_CUR),a
         ld (ix+P_TOP),a
-        jp draw_panel
+        jp draw_all
+
+; HL = entrada anterior, DE = entrada a inserir, IX = painel.
+; C=1 se a anterior deve ficar depois. Preserva HL e DE.
+; Empates de data ou tamanho sao decididos pelo nome.
+sort_after:
+        push hl
+        push de
+        ld a,(ix+P_SORT)
+        and SORT_REV-1
+        jr z,sa_name
+        dec a                           ; Z se o criterio e data
+        ld bc,ENT_DATE+1                ; byte mais significativo do campo
+        ld a,2
+        jr z,sa_field
+        ld bc,ENT_SIZE+3
+        ld a,4
+sa_field:
+        add hl,bc
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        ld b,a
+sa_byte:
+        ld a,(de)
+        ld c,a
+        ld a,(hl)
+        cp c
+        jr nz,sa_done                   ; C: anterior e menor (decrescente)
+        dec hl
+        dec de
+        djnz sa_byte
+        pop de
+        pop hl
+        push hl
+        push de
+sa_name:
+        call cmp11
+        ccf                             ; nomes sao unicos: C se anterior > nova
+sa_done:
+        pop de
+        pop hl
+        bit 7,(ix+P_SORT)               ; SORT_REV; BIT preserva o carry
+        ret z
+        ccf
+        ret
 
 ; Compara 11 bytes (HL) com (DE). C se (HL)<(DE), Z se iguais.
 cmp11:

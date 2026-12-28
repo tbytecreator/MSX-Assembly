@@ -75,7 +75,8 @@ CH_RT       equ 7
 CH_V        equ 8
 
 ; --- Layout da tela (40 ou 80 colunas x 24) -------------------------------
-PAN_ROWS    equ 18          ; linhas de arquivos visiveis
+PAN_ROW0    equ 3           ; linha da tela do primeiro arquivo (a 2 fica em branco)
+PAN_ROWS    equ 17          ; linhas de arquivos visiveis
 MAXENT      equ 128         ; maximo de entradas por painel
 ENT_SZ      equ 18          ; bytes por entrada: nome(11) tamanho(4) marca(1) data(2)
 
@@ -87,6 +88,13 @@ P_TOP       equ 3           ; indice da primeira linha visivel
 P_X         equ 4           ; coluna inicial na tela
 P_ENT       equ 5           ; (word) ponteiro para a tabela de entradas
 P_FREE      equ 7           ; (word) espaco livre em KB
+P_SORT      equ 9           ; criterio SORT_*, somado a SORT_REV se invertido
+
+; Sentido padrao: nome A-Z, data mais nova primeiro, maior tamanho primeiro
+SORT_NAME   equ 0
+SORT_DATE   equ 1
+SORT_SIZE   equ 2
+SORT_REV    equ 80h
 
 ; --- Deslocamentos na entrada ----------------------------------------------
 ENT_SIZE    equ 11          ; tamanho (4 bytes)

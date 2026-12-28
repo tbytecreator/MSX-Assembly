@@ -123,29 +123,64 @@ draw_panel:
         ld c,CH_BR
         call draw_hline
         call draw_title
+        ld d,PAN_ROW0-1
+        call draw_gap
         call draw_rows
         jp draw_info
 
+; D = linha: somente as bordas laterais
+draw_gap:
+        ld a,CH_V
+        ld c,a
+        ld b,' '
+        jr dh_line
+
 ; D = linha, A = canto esquerdo, C = canto direito
 draw_hline:
+        ld b,CH_H
+dh_line:
         push af
         ld e,(ix+P_X)
         call gotoxy
         pop af
         call vputc
+        ld h,b                          ; caractere de preenchimento
         ld a,(PANWIDTH)
         sub 2
         ld b,a
-        ld a,CH_H
+        ld a,h
         call vfill
         ld a,c
         jp vputc
 
-; Titulo (unidade) na borda superior; invertido se o painel esta ativo
+; Borda superior: ordem do painel junto ao canto esquerdo e unidade junto ao
+; canto direito (invertida se o painel esta ativo)
 draw_title:
         ld d,1
-        ld a,(ix+P_X)
-        add a,8
+        ld e,(ix+P_X)
+        inc e
+        call gotoxy
+        ld a,' '
+        call vputc
+        ld a,(ix+P_SORT)
+        rlca                            ; criterio * 2 + SORT_REV
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,de                       ; * 9 (tamanho de cada rotulo)
+        ld de,s_order
+        add hl,de
+        call vputs
+        ld a,' '
+        call vputc
+        ld d,1
+        ld a,(PANWIDTH)
+        add a,(ix+P_X)
+        sub 5
         ld e,a
         call gotoxy
         call active_inv
@@ -175,11 +210,10 @@ dp_l:   push bc
         jr c,dp_l
         ret
 
-; A = indice da linha (0..17)
+; A = indice da linha (0..PAN_ROWS-1)
 draw_row:
         ld (CURROW),a
-        inc a
-        inc a
+        add a,PAN_ROW0
         ld d,a
         ld e,(ix+P_X)
         call gotoxy

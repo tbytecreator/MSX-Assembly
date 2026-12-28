@@ -37,7 +37,8 @@ vira a unidade A: e `DOS/B` a unidade B:.
 
 ```ascii
 [TByteCreator Commander]        RAM: 12K
-┌─────── A: ───────┐┌─────── B: ───────┐
+┌ Name A-Z ──── A: ┐┌ Name A-Z ──── B: ┐
+│                  ││                  │
 │AUTOEXEC.BAT    1K││TESTE1  .TXT    1K│
 │COMMAND .COM    7K││                  │
 │...               ││                  │
@@ -52,7 +53,10 @@ vira a unidade A: e `DOS/B` a unidade B:.
 - O título fica na coluna inicial e a RAM livre fica alinhada à direita do
   cabeçalho, em KB inteiros. É a memória da TPA acima da área reservada pelo
   TBC; não inclui a RAM de vídeo nem a memória do MSX-DOS ou do TBC.
-- O título do painel ativo aparece em vídeo inverso e a linha do cursor
+- A borda superior de cada painel mostra, à esquerda, a ordem em uso
+  (`Name A-Z`, `Name Z-A`, `Date New`, `Date Old`, `Size Max` ou `Size Min`)
+  e, à direita, a unidade.
+- A unidade do painel ativo aparece em vídeo inverso e a linha do cursor
   também é destacada.
 - Cada linha mostra o nome, a extensão e o tamanho em KB (arredondado para
   cima).
@@ -82,7 +86,7 @@ As ações usam as teclas **1** a **6** e a barra de espaço no teclado principa
 | **3** / F3             | copia o arquivo para a unidade do outro painel               |
 | **4** / F4             | renomeia o arquivo                                           |
 | **5** / F5             | apaga o arquivo                                              |
-| **6** / F6             | ordena alfabeticamente o painel ativo                        |
+| **6** / F6             | escolhe a ordem do painel ativo: nome, data ou tamanho       |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
@@ -162,8 +166,19 @@ A operação não pode ser desfeita.
 
 ### 6 - Ordenar
 
-Ordena alfabeticamente os arquivos do painel ativo. O cursor volta ao
-primeiro arquivo.
+Abre uma caixa para escolher a ordem do painel ativo:
+
+| Tecla | Critério | Primeira escolha          | Escolhendo de novo        |
+|-------|----------|---------------------------|---------------------------|
+| N     | nome     | A a Z                     | Z a A                     |
+| D     | data     | mais novo primeiro        | mais antigo primeiro      |
+| S     | tamanho  | maior primeiro            | menor primeiro            |
+
+ESC cancela. A data usada é a da última modificação, sem considerar a hora;
+arquivos com a mesma data ou o mesmo tamanho são ordenados pelo nome. Cada
+painel mantém sua ordem até o programa ser encerrado, inclusive depois de
+copiar, apagar, renomear ou trocar de unidade. O cursor volta ao primeiro
+arquivo e as marcas de seleção acompanham os arquivos.
 
 ### Shift+5 - Sair
 

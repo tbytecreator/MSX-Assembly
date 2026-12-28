@@ -173,7 +173,8 @@ proc continue_tests {} {
                         type "2"
                         step {
                             open_entry 5
-                            step {
+                            # le 4 KB do disquete antes de decidir o modo
+                            after time 4 {
                                 check sniffed-late [debug read memory 0x816E] 1
                                 type "2"
                                 step {finish}

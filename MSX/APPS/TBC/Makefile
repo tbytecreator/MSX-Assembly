@@ -14,6 +14,7 @@ run:
 test: all
 	bash TESTS/view.sh
 	bash TESTS/exec.sh
+	bash TESTS/sort.sh
 
 test-view: all
 	bash TESTS/view.sh

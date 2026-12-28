@@ -24,6 +24,12 @@ s_noshell:  defb "Cannot find MSX-DOS shell.",0
 s_execbig:  defb "Program too big to fit in memory.",0
 s_execempty:defb "Cannot execute empty file.",0
 s_vwbar:    defb "SPACE/BS: page   ESC: close",0
+s_sort:     defb "Sort: N=Name D=Date S=Size",0
+s_cancel:   defb "ESC: cancel",0
+; Indicador de ordem: 8 caracteres cada, na sequencia criterio * 2 + invertido
+s_order:    defb "Name A-Z",0,"Name Z-A",0
+            defb "Date New",0,"Date Old",0
+            defb "Size Max",0,"Size Min",0
 s_cmdsig:   defb "COMMAND"
 ext_com:    defb "COM"
 ext_exe:    defb "EXE"

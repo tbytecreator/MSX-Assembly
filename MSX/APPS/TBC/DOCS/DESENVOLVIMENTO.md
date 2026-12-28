@@ -105,8 +105,9 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 col 0..19 ou 0..39    painel esquerdo
 col 20..39 ou 40..79  painel direito
 linha 0               nome do programa à esquerda e RAM livre à direita
-linha 1               borda superior + unidade (invertida se painel ativo)
-linhas 2-19           arquivos (NOME.EXT, tamanho em KB e, em 80 colunas, data)
+linha 1               borda superior: ordem à esquerda e unidade à direita (invertida se painel ativo)
+linha 2               em branco, entre o cabeçalho do painel e a lista
+linhas 3-19           17 arquivos (NOME.EXT, tamanho em KB e, em 80 colunas, data)
 linha 20              separador
 linha 21              "N files LIVRE K"
 linha 22              borda inferior
@@ -137,7 +138,7 @@ reprograma F1–F6 para gerar `1`–`6` e Shift+F5 (F10) para gerar `%` (sair); 
 | 3                   | copiar selecionados para a unidade do outro painel            |
 | 4                   | renomear                                                      |
 | 5                   | apagar arquivos selecionados                                  |
-| 6                   | ordenar alfabeticamente o painel ativo                        |
+| 6                   | ordenar o painel ativo: N nome, D data, S tamanho             |
 | Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
@@ -162,7 +163,9 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
 - Cada painel (`P_*` em `DEFS.INC`): unidade, contagem, cursor, topo, coluna,
   ponteiro da tabela e espaço livre.
 - Tabela de entradas: até 128 × 18 bytes (`ENT_SZ`: nome 11, tamanho 4, marca
-  de seleção 1, data DOS 2), ordenada por nome (inserção) após a leitura.
+  de seleção 1, data DOS 2), ordenada por inserção após a leitura conforme
+  `P_SORT` do painel (`SORT_NAME`, `SORT_DATE` ou `SORT_SIZE`, mais
+  `SORT_REV` se invertido); empates são decididos pelo nome.
   `entry_addr` multiplica o índice por `ENT_SZ` e precisa acompanhar qualquer
   mudança nesse valor.
 - Listagem: BDOS `11h/12h` com FCB `???????????`; espaço livre: BDOS `1Bh`
