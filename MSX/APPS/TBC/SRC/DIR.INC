@@ -73,6 +73,23 @@ add_entry:
         ret
 ae_ok:  call entry_addr
         ex de,hl
+        
+        ; Zera toda a entrada (20 bytes)
+        ld bc,ENT_SZ
+        xor a
+ae_zero:
+        ld (de),a
+        inc de
+        dec bc
+        ld a,b
+        or c
+        jr nz,ae_zero
+        
+        ; Volta DE para o início da entrada
+        ld a,(ix+P_CNT)
+        call entry_addr
+        ex de,hl
+        
         pop hl
         push hl
         inc hl
@@ -101,11 +118,6 @@ ae_ok:  call entry_addr
         add hl,bc
         ld bc,2
         ldir
-        
-        ; Zera marcador (na posição 19)
-        ; DE agora aponta para a posição 19 na entrada
-        ex de,hl
-        ld (hl),0
         
         inc (ix+P_CNT)
         or a

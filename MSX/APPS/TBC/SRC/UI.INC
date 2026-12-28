@@ -255,9 +255,9 @@ pe_mark:
         ld l,e
         ld bc,15
         add hl,bc
-        ld c,(hl)
-        inc hl
         ld b,(hl)
+        inc hl
+        ld c,(hl)
         call print_date
         
 pe_size:
