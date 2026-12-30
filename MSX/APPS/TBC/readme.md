@@ -372,3 +372,7 @@ MSX-DOS.
 - Máximo de 128 entradas por pasta.
 - Erros de disco do próprio DOS (por exemplo, unidade sem disco) mostram o
   prompt padrão do MSX-DOS por cima da tela.
+
+## Beta Testers
+
+. Leonardo Binda
