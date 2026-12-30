@@ -118,7 +118,7 @@ K_DOWN      equ 1Fh
 K_SPACE     equ 20h
 K_BSLASH    equ 5Ch         ; separador de diretorios
 K_QUIT      equ '%'         ; Shift+5 no teclado MSX
-K_MKDIR     equ '7'         ; somente DOS 2 e Nextor
+K_MKDIR     equ '8'         ; somente DOS 2 e Nextor
 
 ; --- Caracteres de moldura (padroes proprios nos codigos 1..8) -------------
 CH_H        equ 1
@@ -213,6 +213,8 @@ PROG_DONE   equ 8187h       ; (word) itens concluidos
 PROG_TITLE  equ 8189h       ; (word) titulo da janela de progresso
 PROG_NAME   equ 818Bh       ; (word) nome do item atual, terminado em 0
 PROG_SHOWN  equ 818Dh       ; 1 se a moldura da janela esta na tela
+PROG_HOLD   equ 818Eh       ; 1 = nao contar itens (apagando a origem movida)
+MOVING      equ 818Fh       ; 1 se a copia em andamento e um Move
 TMPENT      equ 8190h       ; ENT_SZ bytes (usado na ordenacao)
 CPDST       equ 81B0h       ; caminho de destino na copia de pastas (80 bytes)
 ENT0        equ 8200h       ; MAXENT*ENT_SZ = 2304 bytes

@@ -21,8 +21,8 @@ Commander, para **MSX 1 ou superior com MSX-DOS 1, MSX-DOS 2 ou Nextor**.
 Ao iniciar, o TBC procura Memory Mappers (internas ou em cartucho) e MegaRAMs
 em todos os slots. A memória encontrada acelera as operações que movem dados:
 
-- **Copiar** (**3**): lê o máximo que couber na memória extra antes de gravar
-  no destino, para arquivos e pastas. O disco alterna menos entre origem e
+- **Copiar** (**3**) e **mover** (**4**): leem o máximo que couber na memória
+  extra antes de gravar no destino, para arquivos e pastas. O disco alterna menos entre origem e
   destino e, com um só drive, há menos trocas de disquete.
 - **Visualizar** (**2**): o que já foi lido do arquivo fica na memória extra, e
   voltar ou avançar páginas não relê o disco. Um arquivo de texto é carregado
@@ -74,12 +74,12 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ├──────────────────┤├──────────────────┤
 │4 files 698K      ││1 files 712K      │
 └──────────────────┘└──────────────────┘
-1Drv 2View 3Copy 4Ren 5Del 6Sort 10Quit
+1Drv2View3Copy4Move5Ren6Del7Sort10Quit
 ```
 
 No MSX-DOS 2 e no Nextor, as pastas aparecem primeiro, com `<DIR>` no lugar
-do tamanho, e a barra ganha a tecla 7 (em 40 colunas os itens ficam sem
-espaço entre si):
+do tamanho, e a barra ganha a tecla 8 (em 40 colunas os itens ficam sem
+espaço entre si e alguns nomes são abreviados):
 
 ```ascii
 [TByteCreator Commander] Nextor RAM: 12K
@@ -92,7 +92,7 @@ espaço entre si):
 ├──────────────────┤├──────────────────┤
 │1 files 15276K    ││5 files 15276K    │
 └──────────────────┘└──────────────────┘
-1Drv2View3Copy4Ren5Del6Sort7MkDir10Quit
+1Drv2View3Cpy4Move5Ren6Del7Srt8MkD10Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
@@ -117,8 +117,9 @@ espaço entre si):
   da última modificação: o MSX-DOS 1 não guarda a data de criação.
 - Na base de cada painel ficam a quantidade de arquivos (sem contar as
   pastas) e o espaço livre.
-- A última linha da tela é a barra de teclas. Em 40 colunas no DOS 2/Nextor,
-  os itens ficam sem espaço entre si para caberem na linha.
+- A última linha da tela é a barra de teclas. Em 40 colunas, os itens ficam
+  sem espaço entre si para caberem na linha; no DOS 2/Nextor, `Copy`, `Sort` e
+  `MkDir` aparecem como `Cpy`, `Srt` e `MkD`.
 
 Os arquivos são listados em ordem alfabética. Cada painel mostra até 128
 entradas da pasta atual. O MSX-DOS 1 não tem subdiretórios, então nele o TBC
@@ -130,8 +131,8 @@ unidade, vale a do painel ativo).
 
 ## Teclas
 
-As ações usam as teclas **1** a **7** e a barra de espaço no teclado principal. As teclas
-**F1** a **F7** funcionam do mesmo jeito.
+As ações usam as teclas **1** a **8** e a barra de espaço no teclado principal. As teclas
+**F1** a **F8** funcionam do mesmo jeito.
 
 | Tecla                  | Função                                                       |
 |------------------------|--------------------------------------------------------------|
@@ -144,18 +145,19 @@ As ações usam as teclas **1** a **7** e a barra de espaço no teclado principa
 | **1** / F1             | troca a unidade do painel ativo (próxima unidade disponível) |
 | **2** / F2             | visualiza o arquivo marcado ou sob o cursor                  |
 | **3** / F3             | copia arquivos e pastas para a pasta do outro painel         |
-| **4** / F4             | renomeia o arquivo                                           |
-| **5** / F5             | apaga arquivos e pastas                                      |
-| **6** / Shift+F1       | escolhe a ordem do painel ativo: nome, data ou tamanho       |
-| **7** / Shift+F2       | cria uma pasta (somente DOS 2 e Nextor)                      |
+| **4** / F4             | move arquivos e pastas para a pasta do outro painel          |
+| **5** / F5             | renomeia o arquivo                                           |
+| **6** / Shift+F1       | apaga arquivos e pastas                                      |
+| **7** / Shift+F2       | escolhe a ordem do painel ativo: nome, data ou tamanho       |
+| **8** / Shift+F3       | cria uma pasta (somente DOS 2 e Nextor)                      |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
 
 ### Janela de progresso
 
-Ao copiar ou apagar **2 ou mais itens** (teclas **3** e **5**), uma
-janela aparece sobre os painéis:
+Ao copiar, mover ou apagar **2 ou mais itens** (teclas **3**, **4** e **6**),
+uma janela aparece sobre os painéis:
 
 ```ascii
 ┌──────────────────────────────────┐
@@ -166,7 +168,9 @@ janela aparece sobre os painéis:
 ```
 
 Ela mostra os itens concluídos e o total, o nome do item atual, a barra e o
-percentual. Com `Deleting...` no título quando está apagando. Nas pastas, cada
+percentual. O título é `Deleting...` ao apagar e `Moving...` ao mover (a
+contagem do Move é a dos itens copiados; ela não avança enquanto a origem de
+uma pasta é apagada). Nas pastas, cada
 arquivo e cada subpasta (vazia ou não) conta como um item; antes de começar,
 aparece `Counting files...` enquanto o conteúdo é contado. A barra avança a
 cada item concluído, não durante a cópia de um único arquivo grande. Com um só
@@ -254,13 +258,31 @@ ao copiar uma pasta para dentro dela mesma. Se o disco de destino encher, a
 cópia é abortada e o arquivo parcial é removido; o que já foi copiado
 permanece. Ao final, os painéis são relidos.
 
-### 4 - Renomear
+### 4 - Mover
+
+Copia os itens para a pasta do **outro** painel e os apaga do painel ativo.
+A seleção, as perguntas (`Move to other panel drive?`, pasta existente e
+arquivo existente) e as recusas são as mesmas do **Copiar**.
+
+Cada item (arquivo ou pasta inteira) só é apagado da origem depois de copiado
+por completo. Se a cópia falhar (disco cheio, por exemplo) ou você responder
+**N** a `File exists. Overwrite?`, a operação para: o item atual e os
+seguintes continuam na origem, e os já movidos permanecem no destino.
+
+- Mover sempre copia os dados, mesmo dentro da mesma unidade, e por isso exige
+  espaço livre no destino.
+- Como na cópia de pastas, o atributo somente leitura não é mantido nos
+  arquivos de dentro das pastas.
+- Se o MSX-DOS recusar a exclusão de um arquivo de origem (por exemplo, somente
+  leitura), o TBC mostra `Delete failed.` e o arquivo fica nos dois lugares.
+
+### 5 - Renomear
 
 Abre uma caixa pedindo o novo nome. Digite o nome (formato `NOME.EXT`) e
 pressione **ENTER**; **ESC** cancela. **BACKSPACE** apaga o último
 caractere.
 
-### 5 - Apagar
+### 6 - Apagar
 
 Apaga todos os arquivos e pastas marcados com a barra de espaço. Sem seleção,
 apaga apenas o item sob o cursor. O TBC reconhece o que foi escolhido e pede
@@ -285,7 +307,7 @@ permite retirar esse atributo de uma pasta.
 
 Se o outro painel estiver dentro de uma pasta apagada, ele volta para a raiz.
 
-### 6 - Ordenar
+### 7 - Ordenar
 
 Abre uma caixa para escolher a ordem do painel ativo:
 
@@ -302,7 +324,7 @@ painel mantém sua ordem até o programa ser encerrado, inclusive depois de
 copiar, apagar, renomear ou trocar de unidade. O cursor volta ao primeiro
 arquivo e as marcas de seleção acompanham os arquivos.
 
-### 7 - Criar pasta (DOS 2 e Nextor)
+### 8 - Criar pasta (DOS 2 e Nextor)
 
 Digite o nome da nova pasta (formato `NOME` ou `NOME.EXT`) e pressione
 **ENTER**; **ESC** cancela. A pasta é criada na pasta do painel ativo, e o
@@ -322,7 +344,7 @@ MSX-DOS.
 
 | Mensagem                          | Significado                                                   |
 |-----------------------------------|---------------------------------------------------------------|
-| Both panels use the same drive.   | no DOS 1, copiar exige unidades diferentes nos painéis        |
+| Both panels use the same drive.   | no DOS 1, copiar e mover exigem unidades diferentes           |
 | Folder exists. Overwrite files?   | o destino já tem uma pasta com esse nome                      |
 | Source and destination overlap.   | a pasta a copiar contém o destino ou está dentro dele         |
 | Both panels show the same folder. | no DOS 2/Nextor, origem e destino são a mesma pasta           |
@@ -333,6 +355,7 @@ MSX-DOS.
 | File exists. Overwrite?           | o destino já tem um arquivo com esse nome                     |
 | Cannot open file.                 | falha ao abrir o arquivo de origem                            |
 | Cannot create file.               | falha ao criar o arquivo no destino                           |
+| Cannot close file.                | falha ao concluir o arquivo no destino                        |
 | Disk full. Copy aborted.          | o destino não tem espaço                                      |
 | Delete failed. / Rename failed.   | o MSX-DOS recusou a operação (por exemplo, nome já existente) |
 | Cannot find MSX-DOS shell.        | não foi possível localizar o COMMAND.COM compatível           |

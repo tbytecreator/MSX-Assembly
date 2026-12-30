@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Testes de subdiretorios no MSX-DOS 2 (turbo R, 80 colunas) e no Nextor
 # (MSX 1, 40 colunas). Os arquivos de sistema nao sao distribuidos:
-#   TBC_DOS2_DIR    pasta com MSXDOS2.SYS e COMMAND2.COM
+#   TBC_DOS2_DIR    pasta com MSXDOS2.SYS e COMMAND2.COM (requer mtools)
 #   TBC_NEXTOR_DIR  pasta com NEXTOR.SYS e COMMAND2.COM (requer mtools e sfdisk)
 #   TBC_NEXTOR_EXT  extensao openMSX com o kernel Nextor (padrao: nextor-ide)
 set -euo pipefail
@@ -107,7 +107,7 @@ report_copy() {
     done
     [[ $(cat "$(host "$disk" DEST/TREE/KEEP.TXT)") == keep ]] || failed=1
     # apagados no fim do roteiro
-    for name in NEST OTHER Z.TXT; do
+    for name in NEST OTHER Z.TXT TREE; do
         [[ -z $(host "$disk" "$name") ]] || { echo "Sobrou $name" >&2; failed=1; }
     done
     if ((failed)); then
@@ -148,8 +148,12 @@ if [[ -n ${TBC_DOS2_DIR:-} ]]; then
     cp "$TBC_DOS2_DIR/MSXDOS2.SYS" "$TBC_DOS2_DIR/COMMAND2.COM" "$tmp/copyA/"
     steps=$PWD/TESTS/dos2copy.tcl
     rm "$tmp/result-dos2.txt"
-    run_openmsx dos2 80 -machine Panasonic_FS-A1ST -diska "$tmp/copyA"
-    report_copy dos2 "$tmp/copyA"
+    # imagem .dsk: com a pasta como disco, o openMSX 22 falha (segfault) no Move
+    run_openmsx dos2 80 -machine Panasonic_FS-A1ST -command \
+        "diskmanipulator create $tmp/copyA.dsk -dos2 720; diska $tmp/copyA.dsk; diskmanipulator import diska $tmp/copyA"
+    mkdir "$tmp/result-copyA"
+    mcopy -s -n -i "$tmp/copyA.dsk" '::*' "$tmp/result-copyA/"
+    report_copy dos2 "$tmp/result-copyA"
     steps=
 fi
 

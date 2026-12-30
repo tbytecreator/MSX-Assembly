@@ -560,6 +560,13 @@ draw_keybar:
         ld e,0
         call gotoxy
         ld hl,keybar
+        ld a,(SCRWIDTH)
+        cp 40
+        jr nz,kb_l
+        ld a,(OSTYPE)
+        cp OS_DOS2
+        jr c,kb_l
+        ld hl,keybar40                  ; com MkDir so cabem rotulos curtos
 kb_l:   ld a,(OSTYPE)
         cp OS_DOS2
         jr nc,kb_item
@@ -582,14 +589,10 @@ kb_item:
         call vputs
         xor a
         ld (INV),a
-        ; em 40 colunas, com MkDir, nao ha espaco para separar os itens
-        ld a,(OSTYPE)
-        cp OS_DOS2
-        jr c,kb_space
+        ; em 40 colunas nao ha espaco para separar os itens
         ld a,(SCRWIDTH)
         cp 40
         jr z,kb_l
-kb_space:
         ld a,' '
         call vputc
         jr kb_l
@@ -827,6 +830,9 @@ prog_field:
 
 ; Conclui o item atual e atualiza a janela.
 prog_done:
+        ld a,(PROG_HOLD)
+        or a
+        jp nz,prog_draw
         ld hl,(PROG_DONE)
         ld de,(PROG_TOTAL)
         or a

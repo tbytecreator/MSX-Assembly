@@ -80,7 +80,7 @@ video_pagesize:
         call load_font
         call cls
 
-        ; F1-F6 passam a gerar '1'..'6'
+        ; F1-F7 passam a gerar '1'..'7'
         ld hl,FNKSTR
         ld de,FNKSAVE
         ld bc,160
@@ -89,11 +89,13 @@ video_pagesize:
         ld (hl),K_QUIT
         inc hl
         ld (hl),0
-        ld b,6
+        xor a                   ; F8 sem funcao: o texto original daria ENTER
+        ld (FNKSTR+7*16),a
+        ld b,7
         ld a,(OSTYPE)
         cp OS_DOS2
         jr c,fk_start
-        ld b,7                  ; F7 = MkDir
+        ld b,8                  ; F8 = MkDir
 fk_start:
         ld hl,FNKSTR
         ld a,'1'
@@ -104,8 +106,6 @@ fk_l:   ld (hl),a
         add hl,de
         inc a
         djnz fk_l
-        xor a                   ; F8 sem funcao: o texto original daria ENTER
-        ld (FNKSTR+7*16),a
 
         ; paineis
         ld c,F_CURDRV
@@ -160,10 +160,12 @@ main_loop:
         cp '3'
         jp z,key_f5
         cp '4'
-        jp z,key_f4
+        jp z,key_move
         cp '5'
-        jp z,key_del
+        jp z,key_f4
         cp '6'
+        jp z,key_del
+        cp '7'
         jp z,key_f6_sort
         cp K_MKDIR
         jp z,key_f7
@@ -222,6 +224,9 @@ key_f1: call op_drive
 key_f3: call op_view
         jp main_loop
 key_f5: call op_copy
+        jp main_loop
+key_move:
+        call op_move
         jp main_loop
 key_f4:
         call op_rename

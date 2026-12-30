@@ -318,7 +318,7 @@ show_dos_error:
         ld hl,PATHBUF
         jp show_msg
 
-; --- 7: criar diretorio no painel ativo (DOS 2 e Nextor) -------------------
+; --- 8: criar diretorio no painel ativo (DOS 2 e Nextor) -------------------
 op_mkdir:
         ld a,(OSTYPE)
         cp OS_DOS2
@@ -370,7 +370,7 @@ mk_invalid:
         ld hl,s_badname
         jp show_msg
 
-; --- 5: apagar a pasta do item atual com todo o conteudo -------------------
+; --- 6: apagar a pasta do item atual com todo o conteudo -------------------
 ; Sem recursao: PATHBUF tem o caminho relativo "X:PASTA\SUB" do nivel atual.
 ; Cada nivel e esvaziado descendo nas subpastas; ao ficar vazio e apagado e a
 ; busca recomeca no nivel de cima. C=1 (ja avisado) se falhou.
@@ -510,7 +510,7 @@ rm_writable:
 rw_ok:  xor a
         ret
 
-; --- 3: copiar pastas -------------------------------------------------------
+; --- 3 e 4: copiar pastas ---------------------------------------------------
 ; C=1 (ja avisado) se alguma pasta a copiar contem o destino, esta dentro dele
 ; ou se o caminho e longo demais.
 check_overlap:

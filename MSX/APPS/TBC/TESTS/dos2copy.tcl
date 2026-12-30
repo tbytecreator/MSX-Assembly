@@ -60,7 +60,7 @@ set steps {
     {type "\x0c"}
     {type " "}
     {check "folders marked" [panel 0 4] {DEST/ NEST/ OTHER/* TREE/*}}
-    {type "5"}
+    {type "6"}
     {shows "delete warns about marked folders" "Entire folders will be removed!"}
     {type "n"}
     {check "delete cancelled, marks kept" [panel 0 4] {DEST/ NEST/ OTHER/* TREE/*}}
@@ -137,7 +137,7 @@ set steps {
     {type "\x1f"}
     {type " "}
     {type "\x0c"}
-    {type "5"}
+    {type "6"}
     {shows "one marked folder is named" "Remove folder NEST?"}
     {type "n"}
     {type "\x0b"}
@@ -148,7 +148,7 @@ set steps {
     {type " "}
     {check "folders and file marked" [panel 0 4] {DEST/ NEST/* OTHER/* TREE/}}
     {forget_progress}
-    {type "5"}
+    {type "6"}
     {shows "mixed: question" "Delete marked items?"}
     {shows "mixed: warning" "Entire folders will be removed!"}
     {type "y"}
@@ -157,4 +157,51 @@ set steps {
     {check "folders deleted" [panel 0 3] {DEST/ TREE/ AUTOEXEC.BAT}}
     {check "file deleted" [lsearch [panel 0 10] Z.TXT] -1}
     {check "mixed delete progress" $final {7/7 Z.TXT 26 100%}}
+
+    {type "\x0b"}
+    {type "\x1f"}
+    {check "cursor on TREE again" [cursor 0] TREE/}
+    {type "4"}
+    {shows "move asked" "Move to other panel drive?"}
+    {type "y"}
+    {shows "move into existing folder" "Folder exists. Overwrite files?"}
+    {type "y"}
+    {pause}
+    {pause}
+    {pause}
+    {shows "move: disk full" "Disk full. Copy aborted."}
+    {type " "}
+    {check "failed move keeps the source" [panel 0 3] {DEST/ TREE/ AUTOEXEC.BAT}}
+    {type "\t"}
+    {type "1"}
+    {type "1"}
+    {check "right panel back on A:" [string trim [text 2 [expr {$width - 5}] 4]] A:}
+    {type "\x0b"}
+    {type "\r"}
+    {check "right in DEST to receive" [path [right]] "\\DEST"}
+    {type "\t"}
+    {forget_progress}
+    {type "4"}
+    {type "y"}
+    {type "y"}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {pause}
+    {check "folder moved" [panel 0 2] {DEST/ AUTOEXEC.BAT}}
+    {check "moved folder listed in DEST" [panel [right] 4] {../ OTHER/ TREE/ Z.TXT}}
+    {check "move progress counts items once" $final {30/30 TREE 26 100%}}
+    {check "move title" [expr {[string first "Moving..." $final_screen] >= 0}] 1}
 }

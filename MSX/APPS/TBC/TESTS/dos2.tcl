@@ -167,7 +167,7 @@ proc run {steps} {
 }
 
 set system_name [expr {$system eq "nextor" ? "Nextor" : "DOS2"}]
-set keybar [expr {$width == 40 ? "6Sort7MkDir10Quit" : "6Sort 7MkDir 10Quit"}]
+set keybar [expr {$width == 40 ? "1Drv2View3Cpy4Move5Ren6Del7Srt8MkD10Quit" : "4Move 5Ren 6Del 7Sort 8MkDir 10Quit"}]
 
 # O DOS 2 em MSX sem relogio pergunta a data antes do AUTOEXEC.BAT.
 after time 20 {
@@ -186,27 +186,26 @@ set steps {
         {check "root has no path" [path 0] ""}
         {type "\x0b"}
         {type "\x1f"}
-        {press_f8}
-        {type "8"}
-        {check "F8 and 8 do nothing" [list [path 0] [cursor 0]] {{} TREE/}}
-        {type "5"}
+        {type "9"}
+        {check "9 does nothing" [list [path 0] [cursor 0]] {{} TREE/}}
+        {type "6"}
         {shows "Del warns about folder" "ALL its contents will be erased!"}
         {shows "Del names the folder" "Remove folder TREE?"}
         {shows "Del asks" "(Y/N)"}
         {type "n"}
         {check "Del refused" [panel 0 3] {SUB/ TREE/ A.TXT}}
-        {type "5"}
+        {type "6"}
         {type "\x1b"}
         {check "Del cancelled" [panel 0 3] {SUB/ TREE/ A.TXT}}
         {type "\t"}
         {type "\x1f"}
         {type "\r"}
         {check "other panel inside tree" [path [right]] "\\TREE"}
-        {type "5"}
+        {type "6"}
         {shows "Del on parent" "Cannot delete the parent folder."}
         {type " "}
         {type "\t"}
-        {type "5"}
+        {type "6"}
         {type "y"}
         {}
         {}
@@ -217,40 +216,41 @@ set steps {
         {check "other panel reread after Del" [panel [right] 2] {SUB/ A.TXT}}
         {type "\x0b"}
         {shows "folders not counted" "5 files"}
-        {press_f7}
-        {shows "F7 dialog" "Dir name: "}
+        {press_f8}
+        {shows "F8 dialog" "Dir name: "}
         {type "new\r"}
         {check "created" [panel 0 3] {NEW/ SUB/ A.TXT}}
         {check "cursor on new folder" [cursor 0] NEW/}
         {check "other panel reread" [panel [right] 3] {NEW/ SUB/ A.TXT}}
-        {type "6"}
+        {press_f7}
+        {shows "F7 sorts" "Sort: N=Name"}
         {type "n"}
         {check "reversed, folders first" [panel 0 3] {SUB/ NEW/ TBC.COM}}
-        {type "6"}
+        {type "7"}
         {type "n"}
         {type "\x1f"}
         {type "\r"}
-        {type "6"}
+        {type "7"}
         {type "n"}
         {check "reversed, parent first" [panel 0 3] {../ C.TXT BIG.BIN}}
-        {type "6"}
+        {type "7"}
         {type "n"}
         {type "\r"}
         {check "back from sort" [cursor 0] SUB/}
         {type "\x0b"}
-        {type "7"}
+        {type "8"}
         {type "new\r"}
         {shows "duplicate folder" "exists"}
         {type " "}
-        {type "7"}
+        {type "8"}
         {type "a.txt\r"}
         {shows "name of a file" "exists"}
         {type " "}
-        {type "7"}
+        {type "8"}
         {type "x:y\r"}
         {shows "path rejected" "Invalid name."}
         {type " "}
-        {type "7"}
+        {type "8"}
         {type "\x1b"}
         {check "cancel" [panel 0 3] {NEW/ SUB/ A.TXT}}
         {type "\r"}
@@ -267,18 +267,21 @@ set steps {
         {check "other panel stays" [path [right]] ""}
         {type " "}
         {check "parent not markable" [panel 0 1] {../}}
-        {type "5"}
+        {type "6"}
         {shows "delete parent refused" "Cannot delete the parent folder."}
         {type " "}
-        {type "4"}
+        {type "5"}
         {shows "rename parent refused" "Not available for folders."}
+        {type " "}
+        {type "4"}
+        {shows "move parent refused" "Not available for folders."}
         {type " "}
         {type "2"}
         {shows "view parent refused" "Not available for folders."}
         {type " "}
         {type "\x1f"}
         {type "\x1f"}
-        {type "4"}
+        {type "5"}
         {type "d.txt\r"}
         {check "renamed" [panel 0 3] {../ BIG.BIN D.TXT}}
         {type "\x1f"}
@@ -310,6 +313,9 @@ set steps {
         {type "3"}
         {shows "same folder" "Both panels show the same folder."}
         {type " "}
+        {type "4"}
+        {shows "move to same folder" "Both panels show the same folder."}
+        {type " "}
         {type "\t"}
         {type "\x0b"}
         {type "\r"}
@@ -334,7 +340,7 @@ set steps {
         {type " "}
         {check "marked for delete" [panel 0 3] {../ BIG.BIN* D.TXT*}}
         {forget_progress}
-        {type "5"}
+        {type "6"}
         {shows "only files: plain question" "Delete selected file?"}
         {type "y"}
         {}
@@ -353,13 +359,13 @@ set steps {
         {shows "copy folder asks" "Copy to other panel drive?"}
         {type "n"}
         {type "\x0b"}
-        {type "7"}
+        {type "8"}
         {type "longname\r"}
         {type "\r"}
-        {type "7"}
+        {type "8"}
         {type "another1\r"}
         {type "\r"}
-        {type "7"}
+        {type "8"}
         {type "deepest\r"}
         {type "\r"}
         {check "long path" [path 0] [expr {$width == 40 ? "<\\ANOTHER1\\DEEPEST" : "\\LONGNAME\\ANOTHER1\\DEEPEST"}]}

@@ -282,7 +282,7 @@ fs_fail:
         scf
         ret
 
-; --- 5: apagar arquivos e pastas -------------------------------------------
+; --- 6: apagar arquivos e pastas -------------------------------------------
 op_delete:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
@@ -314,23 +314,30 @@ od_loop:
         jp c,reload_all
         jr od_advance
 od_file:
-        ld a,(ix+P_DRV)
-        ld de,FCB1
-        call fcb_set
+        call item_fcb
         ld hl,FCB1+1
         call prog_fcb_item
-        ld de,FCB1
-        ld c,F_DELETE
-        call bdos
-        inc a
-        jr nz,od_next
-        ld hl,s_edel
-        call show_msg
-od_next:
+        call delete_fcb1
         call prog_done
 od_advance:
         call item_next
         jr od_loop
+
+; HL = nome de 11 bytes no painel IX. Monta o FCB1 dessa entrada.
+item_fcb:
+        ld a,(ix+P_DRV)
+        ld de,FCB1
+        jp fcb_set
+
+; Apaga o arquivo do FCB1 e avisa se falhar.
+delete_fcb1:
+        ld de,FCB1
+        ld c,F_DELETE
+        call bdos
+        inc a
+        ret nz
+        ld hl,s_edel
+        jp show_msg
 
 ; Pede a confirmacao; se ha pasta, avisa que ela sera removida por inteiro.
 ; NZ = cancelar. As pastas vem antes dos arquivos: basta olhar o primeiro item.
@@ -370,7 +377,7 @@ cd_warn:
         call vputs
         jp yn_wait
 
-; --- 4: renomear -----------------------------------------------------------
+; --- 5: renomear -----------------------------------------------------------
 op_rename:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
@@ -408,7 +415,6 @@ op_rename:
         call show_msg
 or_ok:  jp reload_all
 
-; --- 3: copiar para a unidade do outro painel ------------------------------
 ; Retorna A=1 se houver entradas selecionadas no painel ativo.
 count_selected:
         ld ix,(ACTIVE)
@@ -496,7 +502,15 @@ item_is_dir:
         pop hl
         ret
 
+; --- 3: copiar e 4: mover para o outro painel ------------------------------
+; Mover copia cada item e so apaga a origem dele se a copia deu certo.
+op_move:
+        ld a,1
+        jr op_transfer
 op_copy:
+        xor a
+op_transfer:
+        ld (MOVING),a
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
         or a
@@ -528,11 +542,15 @@ cp_go:  call count_selected
 cp_ask: call check_overlap
         ret c
         ld hl,s_copy
+        ld de,s_move
+        call pick_move
         call ask_yn
         ret nz
         call check_existing
         ret nz
         ld hl,s_copying
+        ld de,s_moving
+        call pick_move
         call prog_begin
         call count_items
         call item_first
@@ -545,10 +563,42 @@ cp_item:
 cp_dir: call copy_tree
 cp_after:
         jr c,cp_done
+        ld a,(MOVING)
+        or a                            ; C=0
+        call nz,remove_source
+        jr c,cp_done
         call item_next
         jr cp_item
 cp_done:
         jp reload_all
+
+; HL = texto do Copy, DE = texto do Move -> HL = o da operacao em andamento.
+pick_move:
+        ld a,(MOVING)
+        or a
+        ret z
+        ex de,hl
+        ret
+
+; Apaga a origem do item atual, que ja foi copiado. C=1 se deve parar.
+remove_source:
+        call chdir_src
+        jp nz,cp_dos_error
+        call item_is_dir                ; HL = entrada, IX = painel ativo
+        jr nz,rs_folder
+        call item_fcb
+        call delete_fcb1
+        or a
+        ret
+rs_folder:
+        ld a,1                          ; a janela ja contou a copia
+        ld (PROG_HOLD),a
+        call remove_tree
+        push af
+        xor a
+        ld (PROG_HOLD),a
+        pop af
+        ret
 
 ; Copia o arquivo do item atual (FCB). C=1 se a copia deve parar.
 copy_file:
@@ -640,6 +690,9 @@ cp_more:
         or a
         jr z,cp_lp
         call cp_close
+        inc a
+        ld hl,s_eclose
+        jr z,cp_fail
         call prog_done
         or a
         ret
@@ -658,6 +711,7 @@ cp_dos_error:
         scf
         ret
 
+; A = resultado do fechamento do destino.
 cp_close:
         ld de,FCB1
         ld c,F_CLOSE

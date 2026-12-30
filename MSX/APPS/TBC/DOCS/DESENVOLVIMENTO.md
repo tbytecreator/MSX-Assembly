@@ -35,7 +35,9 @@ byte a byte.
 `make test-dos2` (também chamado por `make test`) exercita MkDir, a remoção de
 pastas pelo Del,
 navegação e operações em subpastas; um segundo roteiro (`TESTS/dos2copy.tcl`)
-testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Os dois
+testa a cópia e o Move de pastas, inclusive para um RAMDISK e com disco cheio.
+No DOS 2 esse segundo roteiro usa uma imagem `.dsk` (extraída com `mtools`),
+porque o openMSX 22 falha com a pasta como disco durante o Move. Os dois
 conferem a janela de progresso com um breakpoint, usando os endereços de
 `.dist/TBC.sym`. Como os
 arquivos de sistema não são distribuídos, informe onde estão; sem as variáveis,
@@ -45,7 +47,8 @@ o teste é pulado:
 TBC_DOS2_DIR=/pasta/com/dos2 TBC_NEXTOR_DIR=/pasta/com/nextor make test-dos2
 ```
 
-- `TBC_DOS2_DIR` (`MSXDOS2.SYS` e `COMMAND2.COM`): turbo R, 80 colunas.
+- `TBC_DOS2_DIR` (`MSXDOS2.SYS` e `COMMAND2.COM`): turbo R, 80 colunas
+  (requer `mtools`).
 - `TBC_NEXTOR_DIR` (`NEXTOR.SYS` e `COMMAND2.COM`): MSX 1, 40 colunas, com um
   HD FAT16 criado por `sfdisk` e `mtools`. Requer uma extensão do openMSX com
   o kernel Nextor, indicada por `TBC_NEXTOR_EXT` (padrão: `nextor-ide`).
@@ -116,7 +119,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/VIDEO.INC` | Acesso direto ao VDP, fonte de moldura/invertida, impressão decimal |
 | `SRC/UI.INC`    | Painéis, barra de teclas e diálogos modais                          |
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
-| `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
+| `SRC/OPS.INC`   | Copiar, mover, renomear, apagar, visualizar e executar              |
 | `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios, MkDir e remoção de pastas       |
 | `SRC/MEM.INC`   | Memory Mapper e MegaRAM: detecção, transferências e cópia em lotes  |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
@@ -177,8 +180,8 @@ caracteres; a partir de 1000 KB o rótulo `RAM: ` vira `R:`.
 
 Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 `S5` na barra indica Shift+5 (caractere `%` no teclado MSX).
-F1–F6 também funcionam (e F7 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
-reprograma F1–F6 para gerar `1`–`6` (F7 para `7`; F8 fica vazia) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
+F1–F7 também funcionam (e F8 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
+reprograma F1–F7 para gerar `1`–`7` (F8 para `8` no DOS 2/Nextor; no DOS 1 fica vazia) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
 | Tecla               | Ação                                                          |
 |---------------------|---------------------------------------------------------------|
@@ -190,10 +193,11 @@ reprograma F1–F6 para gerar `1`–`6` (F7 para `7`; F8 fica vazia) e Shift+F5 
 | 1                   | próxima unidade no painel ativo                               |
 | 2                   | visualizar texto ou hexadecimal (SPACE/BS paginam, ESC fecha) |
 | 3                   | copiar selecionados para a pasta do outro painel              |
-| 4                   | renomear                                                      |
-| 5                   | apagar arquivos e pastas selecionados                         |
-| 6                   | ordenar o painel ativo: N nome, D data, S tamanho             |
-| 7                   | criar pasta (DOS 2 e Nextor)                                  |
+| 4                   | mover selecionados para a pasta do outro painel               |
+| 5                   | renomear                                                      |
+| 6                   | apagar arquivos e pastas selecionados                         |
+| 7                   | ordenar o painel ativo: N nome, D data, S tamanho             |
+| 8                   | criar pasta (DOS 2 e Nextor)                                  |
 | Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
@@ -204,8 +208,8 @@ Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
 
-Copiar e apagar 2 ou mais itens (`3` e `5`) mostra a mesma caixa com o
-progresso (`prog_*` em `UI.INC`). `PROG_TOTAL` é calculado antes de começar:
+Copiar, mover e apagar 2 ou mais itens (`3`, `4` e `6`) mostra a mesma caixa
+com o progresso (`prog_*` em `UI.INC`). `PROG_TOTAL` é calculado antes de começar:
 `count_items` soma os itens marcados e `count_tree` percorre cada pasta sem
 alterá-la (arquivos, subpastas e a própria pasta). Cada item chama
 `prog_item` (nome) e, ao terminar, `prog_done`. `modal_box` zera
@@ -255,6 +259,11 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
   destino, é pedida a confirmação. `_CREATE` devolve `.DIRX` para uma pasta
   existente (mesclagem) e `.SYSX` para um arquivo de sistema, que é apagado e
   criado de novo.
+- O Move (`op_move`) é o próprio `op_copy` com `MOVING=1`: depois de cada
+  item copiado sem erro, `remove_source` volta à pasta de origem e o apaga (FCB
+  para arquivos, `remove_tree` para pastas). `copy_file` e `copy_tree` devolvem
+  C=1 em qualquer falha ou cancelamento, e então nada mais é apagado.
+  `PROG_HOLD` impede que a remoção conte de novo na janela de progresso.
 - Ao sair, `leave_dirs` deixa cada unidade na pasta do seu painel.
 
 ### Dados

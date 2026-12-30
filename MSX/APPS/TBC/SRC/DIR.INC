@@ -142,7 +142,7 @@ so_place:
         jr c,so_loop
         ret
 
-; 6: escolhe a ordem do painel ativo; repetir o criterio inverte o sentido
+; 7: escolhe a ordem do painel ativo; repetir o criterio inverte o sentido
 op_sort:
         ld hl,s_sort
         call modal_box

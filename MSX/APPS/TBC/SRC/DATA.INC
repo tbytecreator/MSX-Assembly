@@ -12,6 +12,7 @@ s_press:    defb "Press any key",0
 s_edit:     defb "ENTER: OK   ESC: cancel",0
 s_del:      defb "Delete selected file?",0
 s_copy:     defb "Copy to other panel drive?",0
+s_move:     defb "Move to other panel drive?",0
 s_over:     defb "File exists. Overwrite?",0
 s_overdir:  defb "Folder exists. Overwrite files?",0
 s_overlap:  defb "Source and destination overlap.",0
@@ -22,6 +23,7 @@ s_edel:     defb "Delete failed.",0
 s_eren:     defb "Rename failed.",0
 s_eopen:    defb "Cannot open file.",0
 s_emake:    defb "Cannot create file.",0
+s_eclose:   defb "Cannot close file.",0
 s_full:     defb "Disk full. Copy aborted.",0
 s_noshell:  defb "Cannot find MSX-DOS shell.",0
 s_execbig:  defb "Program too big to fit in memory.",0
@@ -41,6 +43,7 @@ s_samedir:  defb "Both panels show the same folder.",0
 s_dirtag:   defb "<DIR>",0
 s_copying:  defb "Copying...",0
 s_deleting: defb "Deleting...",0
+s_moving:   defb "Moving...",0
 s_counting: defb "Counting files...",0
 s_allfiles: defb "*.*"
 s_empty:    defb 0
@@ -65,11 +68,23 @@ hex_digits: defb "0123456789ABCDEF"
 keybar:     defb "1",0,"Drv",0
             defb "2",0,"View",0
             defb "3",0,"Copy",0
-            defb "4",0,"Ren",0
-            defb "5",0,"Del",0
-            defb "6",0,"Sort",0
+            defb "4",0,"Move",0
+            defb "5",0,"Ren",0
+            defb "6",0,"Del",0
+            defb "7",0,"Sort",0
 keybar_mkdir:
-            defb "7",0,"MkDir",0
+            defb "8",0,"MkDir",0
 keybar_quit:
+            defb "10",0,"Quit",0
+            defb 0FFh
+; DOS 2/Nextor em 40 colunas
+keybar40:   defb "1",0,"Drv",0
+            defb "2",0,"View",0
+            defb "3",0,"Cpy",0
+            defb "4",0,"Move",0
+            defb "5",0,"Ren",0
+            defb "6",0,"Del",0
+            defb "7",0,"Srt",0
+            defb "8",0,"MkD",0
             defb "10",0,"Quit",0
             defb 0FFh

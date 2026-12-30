@@ -3,14 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "$0")/.."
 tmp=$(mktemp -d "$PWD/.dist/sort-XXXXXX")
-cleanup() {
-    rm -f "$tmp/diskA/MSXDOS.SYS" "$tmp/diskA/COMMAND.COM" "$tmp/diskA/TBC.COM" \
-        "$tmp/diskA/AUTOEXEC.BAT" "$tmp/diskB/A.TXT" "$tmp/diskB/B.TXT" \
-        "$tmp/diskB/C.TXT" "$tmp/diskB/D.TXT" "$tmp/diskB/E.TXT" \
-        "$tmp/diskA/a.txt" "$tmp/diskA/d.txt" "$tmp/result-sort.txt"
-    rmdir "$tmp/diskA" "$tmp/diskB" "$tmp"
-}
-trap cleanup EXIT
+trap 'rm -rf -- "$tmp"' EXIT
 
 mkdir "$tmp/diskA" "$tmp/diskB"
 cp DOS/A/MSXDOS.SYS DOS/A/COMMAND.COM .dist/TBC.COM "$tmp/diskA/"
@@ -38,4 +31,8 @@ if ! grep -q "^sort actual=ok$" "$tmp/result-sort.txt"; then
     echo "Falhou: sort" >&2
     exit 1
 fi
+# conteudo final do Move: E.TXT ficou em A: e C.TXT voltou para B:
+cmp <(head -c 256 /dev/zero) "$(find "$tmp/diskA" -iname E.TXT)"
+cmp <(head -c 5000 /dev/zero) "$(find "$tmp/diskB" -iname C.TXT)"
+[[ -z $(find "$tmp/diskB" -iname E.TXT) && -z $(find "$tmp/diskA" -iname C.TXT) ]]
 echo "OK: sort"
