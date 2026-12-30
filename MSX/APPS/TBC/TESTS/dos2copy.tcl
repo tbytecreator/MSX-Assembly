@@ -61,8 +61,9 @@ set steps {
     {type " "}
     {check "folders marked" [panel 0 4] {DEST/ NEST/ OTHER/* TREE/*}}
     {type "5"}
-    {shows "delete refuses marked folders" "Not available for folders."}
-    {type " "}
+    {shows "delete warns about marked folders" "Entire folders will be removed!"}
+    {type "n"}
+    {check "delete cancelled, marks kept" [panel 0 4] {DEST/ NEST/ OTHER/* TREE/*}}
     {type "\x0b"}
     {type "2"}
     {shows "view skips marked folders" "zzz"}
@@ -131,4 +132,29 @@ set steps {
     {shows "disk full" "Disk full. Copy aborted."}
     {type " "}
     {check "partial copy listed" [panel [right] 2] {OTHER/ TREE/}}
+
+    {type "\x0b"}
+    {type "\x1f"}
+    {type " "}
+    {type "\x0c"}
+    {type "5"}
+    {shows "one marked folder is named" "Remove folder NEST?"}
+    {type "n"}
+    {type "\x0b"}
+    {type "\x1f"}
+    {type "\x1f"}
+    {type " "}
+    {type "\x0c"}
+    {type " "}
+    {check "folders and file marked" [panel 0 4] {DEST/ NEST/* OTHER/* TREE/}}
+    {forget_progress}
+    {type "5"}
+    {shows "mixed: question" "Delete marked items?"}
+    {shows "mixed: warning" "Entire folders will be removed!"}
+    {type "y"}
+    {pause}
+    {pause}
+    {check "folders deleted" [panel 0 3] {DEST/ TREE/ AUTOEXEC.BAT}}
+    {check "file deleted" [lsearch [panel 0 10] Z.TXT] -1}
+    {check "mixed delete progress" $final {7/7 Z.TXT 26 100%}}
 }

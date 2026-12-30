@@ -167,7 +167,7 @@ proc run {steps} {
 }
 
 set system_name [expr {$system eq "nextor" ? "Nextor" : "DOS2"}]
-set keybar [expr {$width == 40 ? "6Sort7MD8RD10Quit" : "6Sort 7MkDir 8RmDir 10Quit"}]
+set keybar [expr {$width == 40 ? "6Sort7MkDir10Quit" : "6Sort 7MkDir 10Quit"}]
 
 # O DOS 2 em MSX sem relogio pergunta a data antes do AUTOEXEC.BAT.
 after time 20 {
@@ -184,38 +184,37 @@ set steps {
         {shows "keybar" $keybar}
         {check "folders first" [panel 0 3] {SUB/ TREE/ A.TXT}}
         {check "root has no path" [path 0] ""}
-        {type "\x0c"}
-        {press_f8}
-        {shows "RmDir on a file" "Select a folder to remove."}
-        {type " "}
         {type "\x0b"}
         {type "\x1f"}
         {press_f8}
-        {shows "RmDir warning" "ALL its contents will be erased!"}
-        {shows "RmDir names the folder" "Remove folder TREE?"}
-        {shows "RmDir asks" "(Y/N)"}
-        {type "n"}
-        {check "RmDir refused" [panel 0 3] {SUB/ TREE/ A.TXT}}
         {type "8"}
+        {check "F8 and 8 do nothing" [list [path 0] [cursor 0]] {{} TREE/}}
+        {type "5"}
+        {shows "Del warns about folder" "ALL its contents will be erased!"}
+        {shows "Del names the folder" "Remove folder TREE?"}
+        {shows "Del asks" "(Y/N)"}
+        {type "n"}
+        {check "Del refused" [panel 0 3] {SUB/ TREE/ A.TXT}}
+        {type "5"}
         {type "\x1b"}
-        {check "RmDir cancelled" [panel 0 3] {SUB/ TREE/ A.TXT}}
+        {check "Del cancelled" [panel 0 3] {SUB/ TREE/ A.TXT}}
         {type "\t"}
         {type "\x1f"}
         {type "\r"}
         {check "other panel inside tree" [path [right]] "\\TREE"}
-        {press_f8}
-        {shows "RmDir on parent" "Select a folder to remove."}
+        {type "5"}
+        {shows "Del on parent" "Cannot delete the parent folder."}
         {type " "}
         {type "\t"}
-        {press_f8}
+        {type "5"}
         {type "y"}
         {}
         {}
         {}
         {check "tree removed" [panel 0 2] {SUB/ A.TXT}}
-        {check "RmDir progress" $final {46/46 TREE 26 100%}}
+        {check "Del folder progress" $final {46/46 TREE 26 100%}}
         {check "other panel back to root" [path [right]] ""}
-        {check "other panel reread after RmDir" [panel [right] 2] {SUB/ A.TXT}}
+        {check "other panel reread after Del" [panel [right] 2] {SUB/ A.TXT}}
         {type "\x0b"}
         {shows "folders not counted" "5 files"}
         {press_f7}
@@ -269,7 +268,7 @@ set steps {
         {type " "}
         {check "parent not markable" [panel 0 1] {../}}
         {type "5"}
-        {shows "delete parent refused" "Not available for folders."}
+        {shows "delete parent refused" "Cannot delete the parent folder."}
         {type " "}
         {type "4"}
         {shows "rename parent refused" "Not available for folders."}
@@ -336,6 +335,7 @@ set steps {
         {check "marked for delete" [panel 0 3] {../ BIG.BIN* D.TXT*}}
         {forget_progress}
         {type "5"}
+        {shows "only files: plain question" "Delete selected file?"}
         {type "y"}
         {}
         {check "deleted in folder only" [panel 0 2] {../ {}}}

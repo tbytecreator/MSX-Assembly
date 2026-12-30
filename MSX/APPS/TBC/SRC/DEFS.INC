@@ -46,7 +46,7 @@ E_DKFUL     equ 0D4h        ; erro: disco cheio
 E_SYSX      equ 0CDh        ; erro: ja existe um arquivo de sistema
 E_DIRX      equ 0CCh        ; erro: a pasta ja existe
 E_EOF       equ 0C7h        ; erro: fim do arquivo
-RM_MAXPATH  equ 63          ; limite para descer mais um nivel no RmDir
+RM_MAXPATH  equ 63          ; limite para descer mais um nivel ao apagar pastas
 CP_MAXPATH  equ 66          ; "X:\" + 63, na copia de pastas
 
 ; Deslocamentos no File Info Block (FIB, 64 bytes)
@@ -119,7 +119,6 @@ K_SPACE     equ 20h
 K_BSLASH    equ 5Ch         ; separador de diretorios
 K_QUIT      equ '%'         ; Shift+5 no teclado MSX
 K_MKDIR     equ '7'         ; somente DOS 2 e Nextor
-K_RMDIR     equ '8'         ; somente DOS 2 e Nextor
 
 ; --- Caracteres de moldura (padroes proprios nos codigos 1..8) -------------
 CH_H        equ 1

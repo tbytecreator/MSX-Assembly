@@ -26,7 +26,7 @@ make_files() {
     head -c 10000 /dev/urandom > "$1/SUB/BIG.BIN"
 }
 
-# Arvore removida pelo teste do RmDir
+# Arvore removida pelo teste de apagar pasta
 make_tree() {
     local i
     mkdir -p "$1/TREE/DEEP/DEEPER" "$1/TREE/EMPTY"
@@ -106,6 +106,10 @@ report_copy() {
         [[ -d $(host "$disk" "DEST/$name") ]] || { echo "Falta $name" >&2; failed=1; }
     done
     [[ $(cat "$(host "$disk" DEST/TREE/KEEP.TXT)") == keep ]] || failed=1
+    # apagados no fim do roteiro
+    for name in NEST OTHER Z.TXT; do
+        [[ -z $(host "$disk" "$name") ]] || { echo "Sobrou $name" >&2; failed=1; }
+    done
     if ((failed)); then
         echo "Falhou: copia $system" >&2
         exit 1
@@ -158,7 +162,7 @@ if [[ -n ${TBC_NEXTOR_DIR:-} ]]; then
     cp "$TBC_NEXTOR_DIR/NEXTOR.SYS" "$TBC_NEXTOR_DIR/COMMAND2.COM" "$tmp/hd/"
     image=$tmp/hd.img
     make_hd "$image" "$tmp/hd"
-    # o RmDir tambem apaga somente leitura, ocultos e de sistema (pastas
+    # o Del tambem apaga somente leitura, ocultos e de sistema (pastas
     # somente leitura o proprio DOS nao permite apagar)
     mattrib -i "$image@@1M" +r ::/TREE/ONE.TXT
     mattrib -i "$image@@1M" +h ::/TREE/DEEP/DEEPER ::/TREE/DEEP/F1.DAT

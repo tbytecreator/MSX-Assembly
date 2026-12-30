@@ -370,53 +370,18 @@ mk_invalid:
         ld hl,s_badname
         jp show_msg
 
-; --- 8: remover a pasta sob o cursor e todo o seu conteudo -----------------
+; --- 5: apagar a pasta do item atual com todo o conteudo -------------------
 ; Sem recursao: PATHBUF tem o caminho relativo "X:PASTA\SUB" do nivel atual.
 ; Cada nivel e esvaziado descendo nas subpastas; ao ficar vazio e apagado e a
-; busca recomeca no nivel de cima.
-op_rmdir:
-        ld a,(OSTYPE)
-        cp OS_DOS2
-        ret c
-        ld ix,(ACTIVE)
-        ld a,(ix+P_CNT)
-        or a
-        ret z
-        call cur_is_dir
-        jp z,rm_nofolder
-        call cur_entry
-        ld a,(hl)
-        cp '.'                          ; ".."
-        jp z,rm_nofolder
+; busca recomeca no nivel de cima. C=1 (ja avisado) se falhou.
+remove_tree:
+        call item_is_dir                ; HL = entrada, IX = painel ativo
         ld de,INBUF
         call name_to_str
-        ld hl,s_rmask
-        call modal_box
-        call vputs
-        ld hl,INBUF
-        call vputs
-        ld a,'?'
-        call vputc
-        ld d,11
-        ld a,(PANWIDTH)
-        sub 16
-        ld e,a
-        call gotoxy
-        ld hl,s_rmwarn
-        call vputs
-        call yn_wait
-        ret nz
-        ld ix,(ACTIVE)
-        call panel_chdir
-        jp nz,show_dos_error
         call drive_prefix
         ex de,hl
         ld hl,INBUF
         call copy_str
-        ld hl,s_deleting
-        call prog_begin
-        call prog_counting
-        call count_tree
 rm_scan:
         call search_all
 rm_entry:
@@ -480,17 +445,15 @@ rm_named:
 rm_up:  dec hl
         ld a,(hl)
         cp ':'
-        jp z,reload_all                 ; a pasta escolhida foi apagada
+        ret z                           ; a pasta escolhida foi apagada (C=0)
         cp K_BSLASH
         jr nz,rm_up
         ld (hl),0
         jp rm_scan
 rm_fail:
         call show_dos_error
-        jp reload_all                   ; parte do conteudo pode ter sido apagada
-rm_nofolder:
-        ld hl,s_rmsel
-        jp show_msg
+        scf
+        ret
 
 ; C = F_FFIRST (DE = caminho, B = atributos) ou F_FNEXT. A = erro.
 rm_find:
@@ -619,11 +582,7 @@ pi_end: ld a,(de)
 ; Monta em PATHBUF (origem) e CPDST (destino) o caminho completo da pasta do
 ; item atual. C=1 se for longo demais (ja avisado).
 build_paths:
-        call item_is_dir                ; HL = entrada, IX = painel ativo
-        ld de,INBUF
-        call name_to_str
-        ld de,PATHBUF
-        call full_path
+        call item_path
         call other_panel
         ld de,CPDST
         call full_path
@@ -633,6 +592,12 @@ build_paths:
         ld hl,CPDST
         jp check_len
 
+; Poe em INBUF o nome do item atual e em PATHBUF o seu caminho completo.
+item_path:
+        call item_is_dir                ; HL = entrada, IX = painel ativo
+        ld de,INBUF
+        call name_to_str
+        ld de,PATHBUF
 ; IX = painel, DE = buffer. Escreve "X:\pasta\" seguido do nome em INBUF.
 full_path:
         ld a,(ix+P_DRV)

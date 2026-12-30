@@ -32,7 +32,8 @@ MSX2 e a mapper interna do turbo R. Confere blocos detectados, cabeçalho,
 páginas do visualizador nas fronteiras de 4, 8 e 16 KB e os arquivos copiados
 byte a byte.
 
-`make test-dos2` (também chamado por `make test`) exercita MkDir, RmDir,
+`make test-dos2` (também chamado por `make test`) exercita MkDir, a remoção de
+pastas pelo Del,
 navegação e operações em subpastas; um segundo roteiro (`TESTS/dos2copy.tcl`)
 testa a cópia de pastas, inclusive para um RAMDISK e com disco cheio. Os dois
 conferem a janela de progresso com um breakpoint, usando os endereços de
@@ -116,7 +117,7 @@ execução do script substitui `DOS/A/TBC.COM` pela versão recém-compilada.
 | `SRC/UI.INC`    | Painéis, barra de teclas e diálogos modais                          |
 | `SRC/DIR.INC`   | Leitura/ordenação de diretório, recarga, troca de unidade           |
 | `SRC/OPS.INC`   | Copiar, renomear, apagar, visualizar e executar                     |
-| `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios, MkDir e RmDir (DOS 2 e Nextor)  |
+| `SRC/DOS2.INC`  | Detecção do sistema, subdiretórios, MkDir e remoção de pastas       |
 | `SRC/MEM.INC`   | Memory Mapper e MegaRAM: detecção, transferências e cópia em lotes  |
 | `SRC/DATA.INC`  | Textos da interface                                                 |
 | `make.sh`       | Compilação e execução no openMSX Flatpak (Bash no Linux)            |
@@ -176,8 +177,8 @@ caracteres; a partir de 1000 KB o rótulo `RAM: ` vira `R:`.
 
 Leitura via BDOS 6 (sem eco). As ações dos painéis usam as teclas numéricas;
 `S5` na barra indica Shift+5 (caractere `%` no teclado MSX).
-F1–F6 também funcionam (e F7–F8 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
-reprograma F1–F6 para gerar `1`–`6` (F7 e F8 para `7` e `8`) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
+F1–F6 também funcionam (e F7 no DOS 2/Nextor): ao iniciar, o TBC salva os textos de `FNKSTR` (`F87Fh`, F1–F10) e
+reprograma F1–F6 para gerar `1`–`6` (F7 para `7`; F8 fica vazia) e Shift+F5 (F10) para gerar `%` (sair); ao sair, restaura os originais.
 
 | Tecla               | Ação                                                          |
 |---------------------|---------------------------------------------------------------|
@@ -190,10 +191,9 @@ reprograma F1–F6 para gerar `1`–`6` (F7 e F8 para `7` e `8`) e Shift+F5 (F10
 | 2                   | visualizar texto ou hexadecimal (SPACE/BS paginam, ESC fecha) |
 | 3                   | copiar selecionados para a pasta do outro painel              |
 | 4                   | renomear                                                      |
-| 5                   | apagar arquivos selecionados                                  |
+| 5                   | apagar arquivos e pastas selecionados                         |
 | 6                   | ordenar o painel ativo: N nome, D data, S tamanho             |
 | 7                   | criar pasta (DOS 2 e Nextor)                                  |
-| 8                   | remover pasta e todo o conteúdo (DOS 2 e Nextor)              |
 | Shift+5             | sair                                                          |
 
 `TBC /1` informa que há um único drive físico. Nesse modo, a troca de unidade
@@ -204,7 +204,7 @@ Mensagens, confirmações e a entrada do novo nome aparecem em uma caixa modal
 central. As confirmações aceitam Y, N ou ESC; a entrada aceita ENTER ou ESC.
 Ao fechar o diálogo, os painéis são redesenhados.
 
-Copiar e apagar 2 ou mais itens (`3`, `5` e `8`) mostra a mesma caixa com o
+Copiar e apagar 2 ou mais itens (`3` e `5`) mostra a mesma caixa com o
 progresso (`prog_*` em `UI.INC`). `PROG_TOTAL` é calculado antes de começar:
 `count_items` soma os itens marcados e `count_tree` percorre cada pasta sem
 alterá-la (arquivos, subpastas e a própria pasta). Cada item chama
@@ -237,7 +237,10 @@ em 40 colunas e 16 em 80, com 23 linhas (184/368 bytes por página). O modo
   unidade.
 - `MkDir` usa `_CREATE` (`44h`) com o atributo de diretório, que não apaga
   arquivos existentes; erros são traduzidos por `_EXPLAIN` (`66h`).
-- `RmDir` não usa recursão: `PATHBUF` guarda o caminho relativo do nível atual
+- O Del (`op_delete`) apaga arquivos por FCB e cada pasta com `remove_tree`.
+  Como as pastas vêm antes dos arquivos, `confirm_delete` escolhe a caixa de
+  confirmação olhando só o primeiro item.
+- `remove_tree` não usa recursão: `PATHBUF` guarda o caminho relativo do nível atual
   e um único FIB percorre o conteúdo com `_FFIRST`/`_FNEXT` (atributos `16h`,
   que incluem ocultos e de sistema). Arquivos são apagados por `_DELETE`
   (`4Dh`) usando o FIB, depois de retirar o somente leitura com `_ATTR`

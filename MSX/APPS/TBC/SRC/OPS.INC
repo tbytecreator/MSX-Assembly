@@ -282,31 +282,22 @@ fs_fail:
         scf
         ret
 
-; Para operacoes so sobre arquivos: recusa pastas marcadas ou, sem marcas, a
-; pasta sob o cursor. Avisa e retorna C=1.
-need_file:
-        call marked_dirs
-        jr nz,nf_dir
-        call count_selected
-        or a
-        ret nz
-        call cur_is_dir
-        ret z
-nf_dir: ld hl,s_isdir
-        call show_msg
-        scf
-        ret
-
-; --- 5: apagar -------------------------------------------------------------
+; --- 5: apagar arquivos e pastas -------------------------------------------
 op_delete:
         ld ix,(ACTIVE)
         ld a,(ix+P_CNT)
         or a
         ret z
-        call need_file
-        ret c
-        ld hl,s_del
-        call ask_yn
+        call count_selected
+        or a
+        jr nz,od_confirm
+        call cur_entry
+        ld a,(hl)
+        cp '.'                          ; ".."
+        ld hl,s_delpar
+        jp z,show_msg
+od_confirm:
+        call confirm_delete
         ret nz
         ld ix,(ACTIVE)
         call panel_chdir
@@ -318,6 +309,11 @@ op_delete:
 od_loop:
         jp c,reload_all
         call item_is_dir                ; HL = entrada, IX = painel ativo
+        jr z,od_file
+        call remove_tree
+        jp c,reload_all
+        jr od_advance
+od_file:
         ld a,(ix+P_DRV)
         ld de,FCB1
         call fcb_set
@@ -332,8 +328,47 @@ od_loop:
         call show_msg
 od_next:
         call prog_done
+od_advance:
         call item_next
         jr od_loop
+
+; Pede a confirmacao; se ha pasta, avisa que ela sera removida por inteiro.
+; NZ = cancelar. As pastas vem antes dos arquivos: basta olhar o primeiro item.
+confirm_delete:
+        call item_first
+        call item_is_dir
+        jr nz,cd_folder
+        ld hl,s_del
+        jp ask_yn
+cd_folder:
+        ld de,INBUF
+        call name_to_str
+        call item_next
+        jr c,cd_single
+        ld hl,s_delmany
+        call modal_box
+        call vputs
+        ld hl,s_rmfull
+        jr cd_warn
+cd_single:                              ; pasta unica: mostra o nome
+        ld hl,s_rmask
+        call modal_box
+        call vputs
+        ld hl,INBUF
+        call vputs
+        ld a,'?'
+        call vputc
+        ld hl,s_rmwarn
+cd_warn:
+        push hl
+        ld d,11
+        ld a,(PANWIDTH)
+        sub 16
+        ld e,a
+        call gotoxy
+        pop hl
+        call vputs
+        jp yn_wait
 
 ; --- 4: renomear -----------------------------------------------------------
 op_rename:
@@ -399,25 +434,6 @@ cs_done:
         xor a
         ret
 
-; NZ se ha alguma pasta marcada no painel ativo (que nao esta vazio).
-marked_dirs:
-        ld ix,(ACTIVE)
-        ld b,(ix+P_CNT)
-        ld c,0
-md_l:   ld a,c
-        call entry_addr
-        ld de,ENT_MARK
-        add hl,de
-        ld a,(hl)
-        cp ENT_DIR+1
-        jr z,md_yes
-        inc c
-        djnz md_l
-        xor a
-        ret
-md_yes: or a
-        ret
-
 ; Itens a copiar: os marcados ou, sem marcas, o que esta sob o cursor.
 ; SO_J = 1 se ha marcas; SO_I = indice do item. C=1 quando acabam.
 item_first:
@@ -459,8 +475,8 @@ ci_l:   ret c
         call item_is_dir
         jr z,ci_file
         call prog_counting
-        call build_paths                ; o tamanho ja foi conferido
-        call nc,count_tree
+        call item_path
+        call count_tree
         jr ci_next
 ci_file:
         call prog_add

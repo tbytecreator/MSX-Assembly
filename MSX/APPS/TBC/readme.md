@@ -6,7 +6,7 @@ Commander, para **MSX 1 ou superior com MSX-DOS 1, MSX-DOS 2 ou Nextor**.
 ## Requisitos
 
 - MSX com MSX-DOS 1 (ou superior) e pelo menos uma unidade de disco.
-- Subdiretórios (navegação, MkDir e RmDir) exigem MSX-DOS 2 ou Nextor.
+- Subdiretórios (navegação, MkDir e apagar pastas) exigem MSX-DOS 2 ou Nextor.
 - Para usar as operações entre unidades (copiar), duas unidades de disco ou
   duas unidades lógicas. No DOS 2 e no Nextor também é possível copiar entre
   pastas diferentes da mesma unidade.
@@ -78,8 +78,8 @@ vira a unidade A: e `DOS/B` a unidade B:.
 ```
 
 No MSX-DOS 2 e no Nextor, as pastas aparecem primeiro, com `<DIR>` no lugar
-do tamanho, e a barra ganha as teclas 7 e 8 (em 40 colunas elas aparecem como
-`7MD8RD`):
+do tamanho, e a barra ganha a tecla 7 (em 40 colunas os itens ficam sem
+espaço entre si):
 
 ```ascii
 [TByteCreator Commander] Nextor RAM: 12K
@@ -92,7 +92,7 @@ do tamanho, e a barra ganha as teclas 7 e 8 (em 40 colunas elas aparecem como
 ├──────────────────┤├──────────────────┤
 │1 files 15276K    ││5 files 15276K    │
 └──────────────────┘└──────────────────┘
-1Drv2View3Copy4Ren5Del6Sort7MD8RD10Quit
+1Drv2View3Copy4Ren5Del6Sort7MkDir10Quit
 ```
 
 - Dois painéis lado a lado, cada um mostrando uma unidade.
@@ -130,8 +130,8 @@ unidade, vale a do painel ativo).
 
 ## Teclas
 
-As ações usam as teclas **1** a **8** e a barra de espaço no teclado principal. As teclas
-**F1** a **F8** funcionam do mesmo jeito.
+As ações usam as teclas **1** a **7** e a barra de espaço no teclado principal. As teclas
+**F1** a **F7** funcionam do mesmo jeito.
 
 | Tecla                  | Função                                                       |
 |------------------------|--------------------------------------------------------------|
@@ -145,17 +145,16 @@ As ações usam as teclas **1** a **8** e a barra de espaço no teclado principa
 | **2** / F2             | visualiza o arquivo marcado ou sob o cursor                  |
 | **3** / F3             | copia arquivos e pastas para a pasta do outro painel         |
 | **4** / F4             | renomeia o arquivo                                           |
-| **5** / F5             | apaga o arquivo                                              |
+| **5** / F5             | apaga arquivos e pastas                                      |
 | **6** / Shift+F1       | escolhe a ordem do painel ativo: nome, data ou tamanho       |
 | **7** / Shift+F2       | cria uma pasta (somente DOS 2 e Nextor)                      |
-| **8** / Shift+F3       | remove uma pasta e todo o conteúdo (somente DOS 2 e Nextor)  |
 | **Shift+5** / Shift+F5 | sai do TBC                                                   |
 
 ## Operações
 
 ### Janela de progresso
 
-Ao copiar ou apagar **2 ou mais itens** (teclas **3**, **5** e **8**), uma
+Ao copiar ou apagar **2 ou mais itens** (teclas **3** e **5**), uma
 janela aparece sobre os painéis:
 
 ```ascii
@@ -263,9 +262,28 @@ caractere.
 
 ### 5 - Apagar
 
-Pede confirmação (**Y** / **N** / **ESC**) e apaga todos os arquivos marcados
-com a barra de espaço. Sem seleção, apaga apenas o arquivo sob o cursor.
-A operação não pode ser desfeita.
+Apaga todos os arquivos e pastas marcados com a barra de espaço. Sem seleção,
+apaga apenas o item sob o cursor. O TBC reconhece o que foi escolhido e pede
+confirmação (**Y** / **N** / **ESC**) de acordo:
+
+| Escolhido                  | Caixa de confirmação                                         |
+|----------------------------|--------------------------------------------------------------|
+| somente arquivos           | `Delete selected file?`                                      |
+| uma pasta                  | `Remove folder NOME?` e `ALL its contents will be erased!`   |
+| vários itens, com pasta(s) | `Delete marked items?` e `Entire folders will be removed!`   |
+
+De cada pasta (DOS 2 e Nextor) são apagados ela própria, os arquivos e todas
+as subpastas, inclusive arquivos ocultos, de sistema e somente leitura. A
+entrada `..` não pode ser apagada. A operação não pode ser desfeita.
+
+Se o sistema recusar a exclusão de um arquivo marcado, o TBC mostra
+`Delete failed.` e segue para o próximo item. Se a recusa for dentro de uma
+pasta, mostra a mensagem de erro do sistema e para: o que já tinha sido
+apagado não é recuperado e os itens restantes são mantidos. Isso acontece, por
+exemplo, com pastas marcadas como somente leitura em um PC, pois o MSX-DOS não
+permite retirar esse atributo de uma pasta.
+
+Se o outro painel estiver dentro de uma pasta apagada, ele volta para a raiz.
 
 ### 6 - Ordenar
 
@@ -292,25 +310,8 @@ cursor vai para ela. Caminhos (`\`, `/`) e letras de unidade (`:`) não são
 aceitos. Se o nome já existir, o TBC mostra a mensagem de erro do sistema e
 não altera nada.
 
-Visualizar, renomear e apagar (**5**) não atuam sobre pastas. **2** ignora as
-pastas marcadas ao escolher o arquivo, e **5** é recusado enquanto houver
-alguma pasta marcada.
-
-### 8 - Remover pasta (DOS 2 e Nextor)
-
-Com o cursor sobre uma pasta, o TBC avisa que **todo o conteúdo será apagado**
-(`ALL its contents will be erased!`) e pede confirmação: **Y** remove; **N** ou
-**ESC** cancelam. São apagados a pasta, os arquivos e todas as subpastas,
-inclusive arquivos ocultos, de sistema e somente leitura. A operação não pode
-ser desfeita. As marcas de seleção não são consideradas: só a pasta sob o
-cursor é removida. A entrada `..` não pode ser removida.
-
-Se o sistema recusar alguma exclusão, o TBC mostra a mensagem de erro e para;
-o que já tinha sido apagado não é recuperado. Isso acontece, por exemplo, com
-pastas marcadas como somente leitura em um PC, pois o MSX-DOS não permite
-retirar esse atributo de uma pasta.
-
-Se o outro painel estiver dentro da pasta removida, ele volta para a raiz.
+Visualizar e renomear não atuam sobre pastas. **2** ignora as pastas marcadas
+ao escolher o arquivo.
 
 ### Shift+5 - Sair
 
@@ -327,7 +328,7 @@ MSX-DOS.
 | Both panels show the same folder. | no DOS 2/Nextor, origem e destino são a mesma pasta           |
 | Not available for folders.        | a operação não atua sobre pastas                              |
 | Invalid name.                     | o nome da pasta contém `\`, `/` ou `:`                        |
-| Select a folder to remove.        | o cursor não está sobre uma pasta que possa ser removida      |
+| Cannot delete the parent folder.  | a entrada `..` não pode ser apagada                           |
 | No other drive available.         | não há outra unidade disponível para trocar                   |
 | File exists. Overwrite?           | o destino já tem um arquivo com esse nome                     |
 | Cannot open file.                 | falha ao abrir o arquivo de origem                            |
@@ -343,7 +344,7 @@ MSX-DOS.
 
 - Subdiretórios somente no MSX-DOS 2 e no Nextor (limitação do MSX-DOS 1).
 - Pastas ainda não podem ser renomeadas pelo TBC. Pastas ocultas não aparecem
-  nos painéis (mas são copiadas e removidas junto com a pasta que as contém).
+  nos painéis (mas são copiadas e apagadas junto com a pasta que as contém).
 - Execução de programas (ENTER) somente no MSX-DOS 1.
 - Máximo de 128 entradas por pasta.
 - Erros de disco do próprio DOS (por exemplo, unidade sem disco) mostram o

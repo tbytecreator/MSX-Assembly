@@ -560,13 +560,6 @@ draw_keybar:
         ld e,0
         call gotoxy
         ld hl,keybar
-        ld a,(OSTYPE)
-        cp OS_DOS2
-        jr c,kb_l
-        ld a,(SCRWIDTH)
-        cp 40
-        jr nz,kb_l
-        ld hl,keybar40
 kb_l:   ld a,(OSTYPE)
         cp OS_DOS2
         jr nc,kb_item

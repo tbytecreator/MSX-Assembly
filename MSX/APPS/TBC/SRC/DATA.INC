@@ -34,7 +34,9 @@ s_isdir:    defb "Not available for folders.",0
 s_badname:  defb "Invalid name.",0
 s_rmask:    defb "Remove folder ",0
 s_rmwarn:   defb "ALL its contents will be erased!",0
-s_rmsel:    defb "Select a folder to remove.",0
+s_delmany:  defb "Delete marked items?",0
+s_rmfull:   defb "Entire folders will be removed!",0
+s_delpar:   defb "Cannot delete the parent folder.",0
 s_samedir:  defb "Both panels show the same folder.",0
 s_dirtag:   defb "<DIR>",0
 s_copying:  defb "Copying...",0
@@ -68,18 +70,6 @@ keybar:     defb "1",0,"Drv",0
             defb "6",0,"Sort",0
 keybar_mkdir:
             defb "7",0,"MkDir",0
-            defb "8",0,"RmDir",0
 keybar_quit:
-            defb "10",0,"Quit",0
-            defb 0FFh
-; 40 colunas no DOS 2/Nextor: "MD" e "RD" para caber na linha
-keybar40:   defb "1",0,"Drv",0
-            defb "2",0,"View",0
-            defb "3",0,"Copy",0
-            defb "4",0,"Ren",0
-            defb "5",0,"Del",0
-            defb "6",0,"Sort",0
-            defb "7",0,"MD",0
-            defb "8",0,"RD",0
             defb "10",0,"Quit",0
             defb 0FFh
