@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<!DOCTYPE msxconfig SYSTEM 'msxconfig2.dtd'>
+<!--
+  Kernel Nextor (ROM da Sunrise IDE) sem disco rigido nem CD-ROM. Sem
+  dispositivos IDE o Nextor nao reserva letra para eles, e os disquetes
+  mapeados em pastas ficam em A: e B:. Usada por make2-80.sh.
+-->
+<msxconfig>
+  <info>
+    <name>Nextor kernel, floppy only</name>
+    <manufacturer>Sunrise/Konamiman</manufacturer>
+    <code/>
+    <release_year>2020</release_year>
+    <description>Sunrise ATA-IDE interface with Nextor and no IDE devices.</description>
+    <type>external hard disk</type>
+  </info>
+  <devices>
+    <primary slot="any">
+      <secondary slot="any">
+        <SunriseIDE id="Sunrise IDE">
+          <mem base="0x0000" size="0x10000"/>
+          <rom>
+            <sha1>fe5763bce942349df1a8ee74f3b98c0ab1061a85</sha1> <!-- Nextor 2.1.4 SunriseIDE.blueMSX -->
+            <sha1>97094d5ed206088c8f455801b7609e614c243562</sha1> <!-- Nextor 2.1.0 SunriseIDE.emulators -->
+            <sha1>61cba1680ac6cb448dc3e8c710a43f4e7ab49457</sha1> <!-- Nextor 2.0.1 SunriseIDE -->
+            <sha1>ab1d6dc0cb851c0ca15b260674ad884d0b8d85fb</sha1> <!-- Nextor 2.0 SunriseIDE -->
+          </rom>
+        </SunriseIDE>
+      </secondary>
+    </primary>
+  </devices>
+</msxconfig>
