@@ -505,10 +505,8 @@ in_prev:
         ld a,(ENTRY+11)
         cp 0Fh
         jp z,in_bad
-        ld hl,ENTRY
         ld de,KEYA
-        ld bc,11
-        ldir
+        call make_key
         ld a,1
         ld (PGROUP),a
 in_prev_lfn:
@@ -549,10 +547,8 @@ in_compare:
         call load_entry
         or a
         ret nz
-        ld hl,ENTRY
         ld de,KEYB
-        ld bc,11
-        ldir
+        call make_key
         call compare
         jr c,in_advance
         jr z,in_advance
@@ -593,11 +589,23 @@ in_bad:
         ld a,E_BADFAT
         ret
 
+; DE=chave: grupo (diretorio=0, arquivo=10h) e nome 8+3 de ENTRY.
+make_key:
+        ld a,(ENTRY+11)
+        and 10h
+        xor 10h
+        ld (de),a
+        inc de
+        ld hl,ENTRY
+        ld bc,11
+        ldir
+        ret
+
 ; Retorna C se KEYA < KEYB; Z se iguais.
 compare:
         ld hl,KEYA
         ld de,KEYB
-        ld b,11
+        ld b,12
 cmp_loop:
         ld a,(de)
         call fold

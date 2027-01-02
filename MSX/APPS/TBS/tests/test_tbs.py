@@ -191,6 +191,9 @@ def setup(system, directory):
     # Force a FAT chain and a directory entry crossing a sector boundary.
     for index in range(20, 280):
         copy(f"SUB/F{index:02}.TXT")
+    # A directory in the last sector must move ahead of all the files.
+    command("mmd", "-i", image_arg, "::/SUB/ZDIR")
+    copy("SUB/ZDIR/KEEP.TXT")
     command("mdel", "-i", image_arg, "::/DELETE.TXT")
     fat = Fat(image, base)
     assert fat.fat16 == (system == "nextor")
@@ -243,11 +246,16 @@ def run(system, image, directory, cmd, expected):
 
 def check_sorted(fat):
     for directory in (0, fat.directory("SUB"), fat.directory("DEEP", fat.directory("SUB"))):
-        names = fat.active(directory)
+        active = [entry for entry in fat.entries(directory)
+                  if entry[0] not in (0, 0xE5) and entry[11] not in (0x08, 0x0F)]
         if directory:
-            assert names[:2] == [".", ".."], names
-            names = names[2:]
-        assert names == sorted(names, key=str.upper), names
+            assert fat.active(directory)[:2] == [".", ".."], fat.active(directory)
+            active = active[2:]
+        keys = [(not entry[11] & 0x10, entry[:11].upper()) for entry in active]
+        assert keys == sorted(keys), fat.active(directory)
+    sub = fat.directory("SUB")
+    assert fat.active(sub)[2:5] == ["DEEP", "ZDIR", "A.TXT"], fat.active(sub)
+    assert fat.file_data(fat.file("KEEP.TXT", fat.directory("ZDIR", sub))) == b"payload bytes\x00\xff\n"
     entries = fat.entries()
     short = next(i for i, entry in enumerate(entries) if fat.short(entry) == "LONGFI~1.TXT")
     assert short >= 2
@@ -265,7 +273,8 @@ def check_sorted(fat):
         checksum = (((checksum & 1) << 7) + (checksum >> 1) + byte) & 255
     assert entries[short - 1][13] == entries[short - 2][13] == checksum
     first_alias = next(i for i, entry in enumerate(entries) if fat.short(entry) == "0~1.TXT")
-    assert first_alias == 1 and entries[0][11] == 0x0F and entries[0][0] == 0x41
+    # EMPTY and SUB come first, then the long name of 0~1.TXT.
+    assert first_alias == 3 and entries[2][11] == 0x0F and entries[2][0] == 0x41
 
 
 def main():

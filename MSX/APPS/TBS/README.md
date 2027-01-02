@@ -16,8 +16,8 @@ O argumento é obrigatório e deve ser uma unidade de `A:` a `H:`. Não é
 necessário informar um caminho: a ordenação começa na raiz da unidade, não
 no diretório atual. Letras minúsculas também são aceitas (`TBS b:`).
 
-- Arquivos e subdiretórios participam da mesma ordem alfabética, sem colocar
-  pastas antes ou depois dos arquivos.
+- Em cada diretório, os subdiretórios vêm primeiro, em ordem alfabética, e
+  depois os arquivos, também em ordem alfabética.
 - A comparação ignora diferenças entre maiúsculas e minúsculas; primeiro
   compara o nome de 8 caracteres e depois a extensão de 3. Os espaços de
   preenchimento vêm antes dos demais caracteres. Caracteres acima de 127
@@ -86,6 +86,7 @@ make test
   Nextor é testado apenas se houver uma instalação detectável no projeto
   irmão TBC.
 
-Os testes verificam sintaxe, ordem na raiz e em subdiretórios, nomes longos,
+Os testes verificam sintaxe, ordem (pastas antes dos arquivos) na raiz e em
+subdiretórios, nomes longos,
 entradas apagadas, conteúdo dos arquivos e idempotência (a segunda execução
 não muda a imagem).

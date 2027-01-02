@@ -447,8 +447,8 @@ PGROUP: db 0
 ENTRY: ds 32
 TMPENTRY: ds 32
 CLRENTRY: ds 32
-KEYA: ds 11
-KEYB: ds 11
+KEYA: ds 12
+KEYB: ds 12
 SECTOR: ds 4
 WANTSEC: ds 4
 RELSEC: ds 4
